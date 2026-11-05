@@ -1,0 +1,106 @@
+import { Component, DestroyRef, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
+import { EntryService } from '../../services/entry.service';
+import { EntryHistoryResponse, EntryResponse, VEHICLE_TYPE_SINGULAR_LABELS } from '../../models/entry.model';
+import { apiErrorMessage } from '../../utils/api-error.utils';
+import { formatPlate } from '../../utils/plate.utils';
+import { formatMinutes, minutesSince } from '../../utils/time.utils';
+
+const PAGE_SIZE = 20;
+
+function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
+  const { from, to } = group.value;
+  return from && to && from > to ? { dateRange: true } : null;
+}
+
+/** `2026-10-14` en la zona horaria del navegador, sumando `days`, como ISO-8601 UTC. */
+function startOfLocalDay(date: string, days = 0): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day + days).toISOString();
+}
+
+/** Historial de ingresos (RF-10), incluidos los vehículos que ya salieron. */
+@Component({
+  selector: 'app-historial',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule],
+  templateUrl: './historial.component.html',
+  styleUrls: ['./historial.component.css']
+})
+export class HistorialComponent implements OnInit {
+  readonly singularLabels = VEHICLE_TYPE_SINGULAR_LABELS;
+  readonly formatPlate = formatPlate;
+
+  filters = this.fb.nonNullable.group(
+    { plate: '', from: '', to: '' },
+    { validators: dateRangeValidator }
+  );
+
+  history: EntryHistoryResponse | null = null;
+  loading = false;
+  error = '';
+
+  private request?: Subscription;
+
+  constructor(
+    private entryService: EntryService,
+    private fb: FormBuilder,
+    private destroyRef: DestroyRef
+  ) {}
+
+  ngOnInit(): void {
+    this.load(0);
+  }
+
+  search(): void {
+    if (this.filters.valid) {
+      this.load(0);
+    }
+  }
+
+  clear(): void {
+    this.filters.reset();
+    this.load(0);
+  }
+
+  load(page: number): void {
+    const { plate, from, to } = this.filters.getRawValue();
+
+    this.loading = true;
+    this.error = '';
+    // Solo vale la última búsqueda, aunque otra anterior responda después
+    this.request?.unsubscribe();
+    this.request = this.entryService
+      .findHistory({
+        plate: plate.trim(),
+        from: from ? startOfLocalDay(from) : undefined,
+        // La API excluye `to`: para incluir el día elegido se pide hasta el inicio del siguiente
+        to: to ? startOfLocalDay(to, 1) : undefined,
+        page,
+        size: PAGE_SIZE
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: history => {
+          this.history = history;
+          this.loading = false;
+        },
+        error: err => {
+          this.error = apiErrorMessage(err, 'Error al cargar el historial');
+          this.loading = false;
+        }
+      });
+  }
+
+  /** Tiempo total, o el que lleva dentro si aún no ha salido. */
+  stayOf(entry: EntryResponse): string {
+    return formatMinutes(entry.durationMinutes ?? minutesSince(entry.entryTime));
+  }
+
+  trackById(_: number, entry: EntryResponse): number {
+    return entry.id;
+  }
+}

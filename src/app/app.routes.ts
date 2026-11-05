@@ -31,6 +31,11 @@ export const routes: Routes = [
     loadComponent: () => import('./feat/ingresos/ingresos.component').then(m => m.IngresosComponent)
   },
   {
+    path: 'historial',
+    canActivate: [authGuard],
+    loadComponent: () => import('./feat/historial/historial.component').then(m => m.HistorialComponent)
+  },
+  {
     path: 'usuarios',
     canActivate: [authGuard, roleGuard],
     data: { roles: ['ADMIN'] },

@@ -32,6 +32,12 @@
           <strong class="plate-tag">{{ formatPlate(lastEntry.plate) }}</strong>
           ingresó a las {{ lastEntry.entryTime | date: 'HH:mm' }}
           <div class="assigned">Plaza asignada <strong>{{ lastEntry.space.code }}</strong></div>
+          <div class="assigned" *ngIf="lastEntryAutomatic">
+            Registrado automáticamente.
+            <button type="button" class="link" [disabled]="correctingEntry" (click)="correctLastEntry()">
+              {{ correctingEntry ? 'Corrigiendo...' : '¿Placa incorrecta? Corregir' }}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -39,7 +45,7 @@
 
       <!-- Paso 1: foto (RF-01) -->
       <div class="capture" *ngIf="step === 'capture'">
-        <p class="help">Toma o sube una foto de la placa. El sistema la lee y tú la confirmas.</p>
+        <p class="help">Toma o sube una foto de la placa. El sistema la lee y registra el ingreso; solo te pedirá revisarla si la lectura es dudosa.</p>
         <div class="capture-actions">
           <button type="button" class="btn btn-primary" (click)="startCamera()">
             <span class="material-symbols-outlined">photo_camera</span>
@@ -68,13 +74,13 @@
         </div>
       </div>
 
-      <!-- Paso 2: leyendo (RF-02) -->
+      <!-- Paso 2: leyendo y, si la lectura es confiable, registrando (RF-01, RF-02) -->
       <div class="recognizing" *ngIf="step === 'recognizing'">
         <img *ngIf="previewUrl" [src]="previewUrl" alt="Foto de la placa" class="preview" />
-        <p class="help"><span class="spinner"></span> Leyendo la placa...</p>
+        <p class="help"><span class="spinner"></span> {{ savingEntry ? 'Registrando ingreso...' : 'Leyendo la placa...' }}</p>
       </div>
 
-      <!-- Paso 3: confirmar o corregir (RF-03, RF-04, RF-11) -->
+      <!-- Paso 3: confirmar o corregir una lectura dudosa o manual (RF-03, RF-04, RF-11) -->
       <form *ngIf="step === 'confirm'" [formGroup]="entryForm" (ngSubmit)="confirmEntry()" class="confirm">
         <img *ngIf="previewUrl" [src]="previewUrl" alt="Foto de la placa" class="preview" />
 

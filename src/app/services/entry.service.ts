@@ -1,8 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ENTRIES_ENDPOINTS } from '../constants/api.constants';
 import {
+  EntryHistoryFilters,
+  EntryHistoryResponse,
   EntryResponse,
   PlateRecognitionResponse,
   RegisterEntryRequest,
@@ -25,7 +27,7 @@ export class EntryService {
     return this.http.post<PlateRecognitionResponse>(ENTRIES_ENDPOINTS.recognize, form);
   }
 
-  /** RF-03..11: registra el ingreso confirmado por el operario y asigna la plaza. */
+  /** RF-03..11: registra el ingreso, automático o confirmado por el operario, y asigna la plaza. */
   registerEntry(request: RegisterEntryRequest): Observable<EntryResponse> {
     return this.http.post<EntryResponse>(ENTRIES_ENDPOINTS.entries, request);
   }
@@ -39,5 +41,14 @@ export class EntryService {
   /** RF-10: vehículos dentro, del ingreso más reciente al más antiguo. */
   findActive(): Observable<EntryResponse[]> {
     return this.http.get<EntryResponse[]>(ENTRIES_ENDPOINTS.active);
+  }
+
+  /** RF-10: historial de ingresos, incluidos los ya cerrados. */
+  findHistory({ plate, from, to, page, size }: EntryHistoryFilters): Observable<EntryHistoryResponse> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (plate) params = params.set('plate', plate);
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.http.get<EntryHistoryResponse>(ENTRIES_ENDPOINTS.entries, { params });
   }
 }

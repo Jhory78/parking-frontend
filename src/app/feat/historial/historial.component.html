@@ -1,0 +1,100 @@
+<div class="historial-page">
+  <header class="page-head">
+    <h2>Historial de ingresos</h2>
+  </header>
+
+  <form class="filters" [formGroup]="filters" (ngSubmit)="search()">
+    <div class="field">
+      <label class="form-label" for="history-plate">Placa</label>
+      <input id="history-plate" type="text" formControlName="plate" class="form-control"
+             autocomplete="off" autocapitalize="characters" placeholder="ABC-123" />
+    </div>
+    <div class="field">
+      <label class="form-label" for="history-from">Desde</label>
+      <input id="history-from" type="date" formControlName="from" class="form-control"
+             [class.invalid]="filters.hasError('dateRange')" />
+    </div>
+    <div class="field">
+      <label class="form-label" for="history-to">Hasta</label>
+      <input id="history-to" type="date" formControlName="to" class="form-control"
+             [class.invalid]="filters.hasError('dateRange')" />
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="filters.invalid">
+        <span class="material-symbols-outlined">search</span>
+        Buscar
+      </button>
+      <button type="button" class="btn btn-outlined" (click)="clear()">Limpiar</button>
+    </div>
+    <span class="hint" *ngIf="filters.hasError('dateRange')">
+      La fecha inicial no puede ser posterior a la final
+    </span>
+  </form>
+
+  <section class="table-card">
+    <header class="table-head">
+      <h3>Registros</h3>
+      <span class="count-pill" *ngIf="history">{{ history.totalElements }}</span>
+    </header>
+
+    <p class="alert alert-error" *ngIf="error" role="alert">{{ error }}</p>
+    <p class="loading" *ngIf="loading && !history">Cargando...</p>
+
+    <div class="table-scroll" *ngIf="history" [class.stale]="loading">
+      <table class="entries-table">
+        <thead>
+          <tr>
+            <th>Placa</th>
+            <th>Tipo</th>
+            <th>Plaza</th>
+            <th>Ingreso</th>
+            <th>Salida</th>
+            <th>Tiempo</th>
+            <th>Registrado por</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let entry of history.content; trackBy: trackById">
+            <td><span class="plate-tag">{{ formatPlate(entry.plate) }}</span></td>
+            <td>
+              <span class="type">
+                <span class="material-symbols-outlined">{{ entry.vehicleType === 'CAR' ? 'directions_car' : 'two_wheeler' }}</span>
+                {{ singularLabels[entry.vehicleType] }}
+              </span>
+            </td>
+            <td class="space">{{ entry.space.code }}</td>
+            <td>{{ entry.entryTime | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>
+              <ng-container *ngIf="entry.exitTime; else inside">{{ entry.exitTime | date: 'dd/MM/yyyy HH:mm' }}</ng-container>
+              <ng-template #inside><span class="inside">Dentro</span></ng-template>
+            </td>
+            <td class="muted">{{ stayOf(entry) }}</td>
+            <td>
+              <ng-container *ngIf="entry.registeredBy as operator; else unknown">{{ operator.name }}</ng-container>
+              <ng-template #unknown>
+                <span class="muted" title="Ingreso anterior a que se guardara el operario">Sin dato</span>
+              </ng-template>
+            </td>
+          </tr>
+          <tr *ngIf="!history.content.length">
+            <td colspan="7" class="empty">No hay ingresos con estos filtros.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pager" *ngIf="history && history.totalPages > 1">
+      <button type="button" class="btn btn-outlined btn-sm" [disabled]="loading || history.page === 0"
+              (click)="load(history.page - 1)">
+        <span class="material-symbols-outlined">chevron_left</span>
+        Anterior
+      </button>
+      <span class="muted">Página {{ history.page + 1 }} de {{ history.totalPages }}</span>
+      <button type="button" class="btn btn-outlined btn-sm" [disabled]="loading || history.page + 1 >= history.totalPages"
+              (click)="load(history.page + 1)">
+        Siguiente
+        <span class="material-symbols-outlined">chevron_right</span>
+      </button>
+    </footer>
+  </section>
+</div>

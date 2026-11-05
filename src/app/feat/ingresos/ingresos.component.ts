@@ -27,8 +27,9 @@ function plateValidator(control: AbstractControl): ValidationErrors | null {
 /**
  * Ingreso de vehículos por placa (RF-01..11) y salida.
  * <p>
- * El OCR solo propone la placa: el operario la confirma o corrige antes de
- * registrar el ingreso. Si el OCR falla (422) pasa al ingreso manual (RF-03).
+ * RF-01: una lectura confiable registra el ingreso sin intervención del operario.
+ * Si la lectura es dudosa, el operario la confirma o corrige antes de registrarla,
+ * y si el OCR falla (422) pasa al ingreso manual (RF-03).
  */
 @Component({
   selector: 'app-ingresos',
@@ -56,6 +57,9 @@ export class IngresosComponent implements OnInit, OnDestroy {
   entryError = '';
   entryFieldErrors: Record<string, string> = {};
   lastEntry: EntryResponse | null = null;
+  /** El último ingreso se registró sin confirmación: se ofrece corregirlo. */
+  lastEntryAutomatic = false;
+  correctingEntry = false;
 
   entryForm = this.fb.nonNullable.group({
     plate: ['', [Validators.required, plateValidator]],
@@ -245,7 +249,22 @@ export class IngresosComponent implements OnInit, OnDestroy {
     this.recognition = recognition;
     this.manualNotice = '';
     this.entryForm.reset({ plate: formatPlate(recognition.plate), vehicleType: null });
+
+    if (this.canRegisterAutomatically(recognition)) {
+      this.registerEntry(true);
+      return;
+    }
     this.step = 'confirm';
+  }
+
+  /** RF-01: solo una lectura sin advertencias se registra sin pasar por el operario. */
+  private canRegisterAutomatically(recognition: PlateRecognitionResponse): boolean {
+    return !recognition.lowConfidence
+      && !recognition.alreadyInside
+      && recognition.validFormat
+      && this.entryForm.valid
+      && !!this.effectiveType
+      && !this.noSpaceWarning;
   }
 
   // ── Ingreso: confirmación ─────────────────────────────────────
@@ -293,6 +312,11 @@ export class IngresosComponent implements OnInit, OnDestroy {
       return;
     }
 
+    this.registerEntry(false);
+  }
+
+  /** Si un ingreso automático falla, pasa al formulario para que el operario vea el motivo. */
+  private registerEntry(automatic: boolean): void {
     const { plate, vehicleType } = this.entryForm.getRawValue();
     this.savingEntry = true;
     this.clearEntryMessages();
@@ -303,15 +327,49 @@ export class IngresosComponent implements OnInit, OnDestroy {
         next: entry => {
           this.savingEntry = false;
           this.lastEntry = entry;
+          this.lastEntryAutomatic = automatic;
           this.cancelEntry();
           this.addActiveEntry(entry);
         },
         error: err => {
           this.savingEntry = false;
+          this.step = 'confirm';
           this.entryError = apiErrorMessage(err, 'No se pudo registrar el ingreso');
           this.entryFieldErrors = apiFieldErrors(err);
         }
       });
+  }
+
+  /** Cierra un ingreso automático mal leído y abre el formulario con la placa para corregirla. */
+  async correctLastEntry(): Promise<void> {
+    const entry = this.lastEntry;
+    if (!entry) return;
+
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Corregir placa',
+      message: `Se registrará la salida de ${formatPlate(entry.plate)} de la plaza ${entry.space.code} `
+        + 'y ese registro quedará en el historial. Después podrás ingresar la placa correcta.',
+      confirmText: 'Corregir',
+      icon: 'edit_note'
+    });
+    if (!confirmed) return;
+
+    this.correctingEntry = true;
+    this.clearEntryMessages();
+
+    this.entryService.registerExit(entry.plate).subscribe({
+      next: closedEntry => {
+        this.correctingEntry = false;
+        this.lastEntry = null;
+        this.activeEntries.update(entries => entries.filter(active => active.id !== closedEntry.id));
+        this.startManualEntry('Corrige la placa y confirma el ingreso.');
+        this.entryForm.controls.plate.setValue(formatPlate(closedEntry.plate));
+      },
+      error: err => {
+        this.correctingEntry = false;
+        this.entryError = apiFieldErrors(err)['plate'] ?? apiErrorMessage(err, 'No se pudo corregir el ingreso');
+      }
+    });
   }
 
   // ── Salida ────────────────────────────────────────────────────

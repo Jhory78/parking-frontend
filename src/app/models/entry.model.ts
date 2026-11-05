@@ -34,7 +34,7 @@ export interface RegisterExitRequest {
   plate: string;
 }
 
-/** Respuesta de POST /entries, POST /entries/exit y GET /entries/active. */
+/** Respuesta de POST /entries, POST /entries/exit, GET /entries/active y GET /entries. */
 export interface EntryResponse {
   id: number;
   plate: string;
@@ -46,4 +46,29 @@ export interface EntryResponse {
   /** Minutos completos; null mientras el vehículo está dentro. */
   durationMinutes: number | null;
   status: EntryStatus;
+  /** null en los ingresos anteriores a que se guardara el operario. */
+  registeredBy: { id: number; name: string } | null;
+}
+
+/** Filtros de GET /entries (RF-10). */
+export interface EntryHistoryFilters {
+  /** Parte de la placa, en cualquier formato. */
+  plate?: string;
+  /** ISO-8601 UTC, inclusive. */
+  from?: string;
+  /** ISO-8601 UTC, exclusive. */
+  to?: string;
+  /** Empieza en 0. */
+  page: number;
+  size: number;
+}
+
+/** GET /entries (RF-10): del ingreso más reciente al más antiguo. */
+export interface EntryHistoryResponse {
+  content: EntryResponse[];
+  /** Empieza en 0. */
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
 }
