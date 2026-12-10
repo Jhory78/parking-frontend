@@ -3,6 +3,8 @@ import { VehicleType } from './parking.model';
 /** Tarifa aplicada a un cobro: se elige por la hora de salida (festivo > nocturna > normal). */
 export type RateType = 'STANDARD' | 'NIGHT' | 'HOLIDAY';
 export type PaymentMethod = 'CASH' | 'CARD' | 'TRANSFER';
+/** NO_CHARGE: sin cobro (dentro o salida anterior a las tarifas). PENDING: falta pagar. PAID: pagado. */
+export type PaymentStatus = 'NO_CHARGE' | 'PENDING' | 'PAID';
 
 export const RATE_TYPE_LABELS: Record<RateType, string> = {
   STANDARD: 'Normal',
@@ -54,6 +56,15 @@ export interface ChargeSummary {
   minimumApplied: boolean;
   /** Total a pagar. */
   amount: number;
+}
+
+/** `payment` en EntryResponse. El monto pagado es siempre `charge.amount`. */
+export interface EntryPayment {
+  id: number;
+  method: PaymentMethod;
+  /** ISO-8601 UTC */
+  paidAt: string;
+  registeredBy: { id: number; name: string };
 }
 
 /** POST /payments (RF-30). El monto no se envía: es el calculado en la salida. */

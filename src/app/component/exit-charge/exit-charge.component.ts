@@ -1,8 +1,9 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BillingService } from '../../services/billing.service';
 import {
   ChargeSummary,
+  EntryPayment,
   PAYMENT_METHOD_ICONS,
   PAYMENT_METHOD_LABELS,
   PaymentMethod,
@@ -15,7 +16,7 @@ import { formatCop } from '../../utils/money.utils';
 
 /**
  * Resumen del cobro de una salida (RF-28, RF-29) y registro de su pago (RF-30).
- * Se crea con cada salida: el estado del pago no se reutiliza entre ingresos.
+ * Sirve justo después de la salida y para cobrar un ingreso pendiente desde el historial.
  */
 @Component({
   selector: 'app-exit-charge',
@@ -24,9 +25,11 @@ import { formatCop } from '../../utils/money.utils';
   templateUrl: './exit-charge.component.html',
   styleUrls: ['./exit-charge.component.css']
 })
-export class ExitChargeComponent {
+export class ExitChargeComponent implements OnInit {
   /** Ingreso cerrado, con `charge`. */
   @Input({ required: true }) entry!: EntryResponse;
+  /** false oculta el enlace "Cerrar" cuando quien lo usa ya tiene su propio botón. */
+  @Input() dismissible = true;
   @Output() paid = new EventEmitter<PaymentResponse>();
   @Output() dismissed = new EventEmitter<void>();
 
@@ -39,9 +42,13 @@ export class ExitChargeComponent {
   method: PaymentMethod = 'CASH';
   paying = false;
   error = '';
-  payment: PaymentResponse | null = null;
+  payment: EntryPayment | null = null;
 
   constructor(private billingService: BillingService) {}
+
+  ngOnInit(): void {
+    this.payment = this.entry.payment;
+  }
 
   get charge(): ChargeSummary | null {
     return this.entry.charge;
@@ -62,7 +69,8 @@ export class ExitChargeComponent {
     this.billingService.registerPayment({ entryId: this.entry.id, method: this.method }).subscribe({
       next: payment => {
         this.paying = false;
-        this.payment = payment;
+        const { id, method, paidAt, registeredBy } = payment;
+        this.payment = { id, method, paidAt, registeredBy };
         this.paid.emit(payment);
       },
       error: err => {

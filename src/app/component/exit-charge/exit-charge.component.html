@@ -34,6 +34,6 @@
   <div class="paid-row" *ngIf="payment" role="status">
     <span class="material-symbols-outlined">check_circle</span>
     <span>Pagado en {{ methodLabels[payment.method] | lowercase }} a las {{ payment.paidAt | date: 'HH:mm' }}</span>
-    <button type="button" class="link" (click)="dismissed.emit()">Cerrar</button>
+    <button type="button" class="link" *ngIf="dismissible" (click)="dismissed.emit()">Cerrar</button>
   </div>
 </div>

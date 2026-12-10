@@ -51,6 +51,7 @@
             <th>Salida</th>
             <th>Tiempo</th>
             <th class="right">Cobro</th>
+            <th>Pago</th>
             <th>Registrado por</th>
           </tr>
         </thead>
@@ -81,6 +82,26 @@
                 <span class="muted" [title]="entry.exitTime ? 'Salida anterior a las tarifas' : 'Aún está dentro'">—</span>
               </ng-template>
             </td>
+            <td [ngSwitch]="entry.paymentStatus">
+              <ng-container *ngSwitchCase="'PAID'">
+                <span class="pay-badge paid">
+                  <span class="material-symbols-outlined">check_circle</span>
+                  Pagado
+                </span>
+                <span class="pay-detail" *ngIf="entry.payment as payment"
+                      [title]="'Registrado por ' + payment.registeredBy.name">
+                  {{ paymentMethodLabels[payment.method] }} · {{ payment.paidAt | date: 'dd/MM HH:mm' }}
+                </span>
+              </ng-container>
+              <div class="pending" *ngSwitchCase="'PENDING'">
+                <span class="pay-badge pending">Pendiente</span>
+                <button type="button" class="btn btn-primary btn-sm" (click)="openCharge(entry)">
+                  <span class="material-symbols-outlined">point_of_sale</span>
+                  Cobrar
+                </button>
+              </div>
+              <span class="muted" *ngSwitchDefault>—</span>
+            </td>
             <td>
               <ng-container *ngIf="entry.registeredBy as operator; else unknown">{{ operator.name }}</ng-container>
               <ng-template #unknown>
@@ -89,7 +110,7 @@
             </td>
           </tr>
           <tr *ngIf="!history.content.length">
-            <td colspan="8" class="empty">No hay ingresos con estos filtros.</td>
+            <td colspan="9" class="empty">No hay ingresos con estos filtros.</td>
           </tr>
         </tbody>
       </table>
@@ -109,4 +130,28 @@
       </button>
     </footer>
   </section>
+
+  <!-- Cobro de un ingreso pendiente (RF-30) -->
+  <div class="backdrop" *ngIf="chargingEntry as entry" (click)="closeCharge()">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="charge-title" (click)="$event.stopPropagation()">
+      <header class="dialog-head">
+        <h3 id="charge-title">Cobrar <span class="plate-tag">{{ formatPlate(entry.plate) }}</span></h3>
+        <button type="button" class="icon-btn" (click)="closeCharge()" aria-label="Cerrar">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+      <p class="dialog-meta">
+        Plaza {{ entry.space.code }} · {{ entry.entryTime | date: 'dd/MM HH:mm' }} a
+        {{ entry.exitTime | date: 'dd/MM HH:mm' }} · {{ stayOf(entry) }}
+      </p>
+
+      <app-exit-charge [entry]="entry" [dismissible]="false" (paid)="onPaid(entry.id, $event)"></app-exit-charge>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-outlined" (click)="closeCharge()">
+          {{ paidInDialog ? 'Listo' : 'Cancelar' }}
+        </button>
+      </div>
+    </div>
+  </div>
 </div>
