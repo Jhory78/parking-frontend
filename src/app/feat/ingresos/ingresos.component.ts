@@ -6,11 +6,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime, interval } from 'rxjs';
 import { OccupancyStreamService } from '../../core/spaces/occupancy-stream.service';
 import { ConfirmDialogService } from '../../core/feedback/confirm-dialog.service';
+import { ExitChargeComponent } from '../../component/exit-charge/exit-charge.component';
 import { EntryService } from '../../services/entry.service';
 import { EntryResponse, PlateRecognitionResponse, VEHICLE_TYPE_SINGULAR_LABELS } from '../../models/entry.model';
 import { VEHICLE_TYPE_LABELS, VehicleType } from '../../models/parking.model';
 import { apiErrorMessage, apiFieldErrors } from '../../utils/api-error.utils';
 import { preparePlateImage } from '../../utils/image.utils';
+import { formatCop } from '../../utils/money.utils';
 import { formatPlate, inferVehicleType, isValidPlate, normalizePlate } from '../../utils/plate.utils';
 import { formatMinutes, minutesSince } from '../../utils/time.utils';
 
@@ -25,7 +27,7 @@ function plateValidator(control: AbstractControl): ValidationErrors | null {
 }
 
 /**
- * Ingreso de vehículos por placa (RF-01..11) y salida.
+ * Ingreso de vehículos por placa (RF-01..11), salida y cobro (RF-28..30).
  * <p>
  * RF-01: una lectura confiable registra el ingreso sin intervención del operario.
  * Si la lectura es dudosa, el operario la confirma o corrige antes de registrarla,
@@ -34,7 +36,7 @@ function plateValidator(control: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-ingresos',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, ExitChargeComponent],
   templateUrl: './ingresos.component.html',
   styleUrls: ['./ingresos.component.css']
 })
@@ -74,6 +76,8 @@ export class IngresosComponent implements OnInit, OnDestroy {
   exitingPlate: string | null = null;
   exitError = '';
   lastExit: EntryResponse | null = null;
+  /** El cobro de `lastExit` ya se registró como pagado (RF-30). */
+  lastExitPaid = false;
 
   // ── Vehículos dentro ──────────────────────────────────────────
   readonly activeEntries = signal<EntryResponse[]>([]);
@@ -374,12 +378,17 @@ export class IngresosComponent implements OnInit, OnDestroy {
 
   // ── Salida ────────────────────────────────────────────────────
 
-  submitExit(): void {
+  async submitExit(): Promise<void> {
     if (this.exitForm.invalid) {
       this.exitForm.markAllAsTouched();
       return;
     }
-    this.registerExit(normalizePlate(this.exitForm.controls.plate.value));
+    const plate = normalizePlate(this.exitForm.controls.plate.value);
+    // Solo se pregunta si hay un cobro sin pagar que dejaría de verse
+    if (this.unpaidChargeWarning && !(await this.confirmExit(`¿Registrar la salida de ${formatPlate(plate)}?`))) {
+      return;
+    }
+    this.registerExit(plate);
   }
 
   /** Salida desde la lista de vehículos dentro o desde el aviso "ya está dentro". */
@@ -399,18 +408,27 @@ export class IngresosComponent implements OnInit, OnDestroy {
   }
 
   private confirmExit(message: string): Promise<boolean> {
+    const warning = this.unpaidChargeWarning;
     return this.confirmDialog.confirm({
       title: 'Registrar salida',
-      message,
+      message: warning ? `${warning} ${message}` : message,
       confirmText: 'Registrar salida',
       icon: 'logout'
     });
+  }
+
+  /** El resumen de la última salida se reemplaza con la siguiente: avisa si su cobro no se pagó. */
+  private get unpaidChargeWarning(): string {
+    const charge = this.lastExit?.charge;
+    if (!this.lastExit || !charge || this.lastExitPaid) return '';
+    return `El cobro de ${formatPlate(this.lastExit.plate)} (${formatCop(charge.amount)}) aún no está registrado como pagado.`;
   }
 
   private registerExit(plate: string): void {
     this.exitingPlate = plate;
     this.exitError = '';
     this.lastExit = null;
+    this.lastExitPaid = false;
 
     this.entryService.registerExit(plate).subscribe({
       next: entry => {
@@ -424,6 +442,12 @@ export class IngresosComponent implements OnInit, OnDestroy {
         this.exitError = apiFieldErrors(err)['plate'] ?? apiErrorMessage(err, 'No se pudo registrar la salida');
       }
     });
+  }
+
+  /** Cierra el resumen de una salida ya cobrada. */
+  dismissExit(): void {
+    this.lastExit = null;
+    this.lastExitPaid = false;
   }
 
   // ── Vehículos dentro ──────────────────────────────────────────

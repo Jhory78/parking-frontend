@@ -171,6 +171,10 @@
         </div>
       </div>
 
+      <!-- Resumen del cobro (RF-28, RF-29) y pago (RF-30) -->
+      <app-exit-charge *ngIf="lastExit as exit" [entry]="exit"
+                       (paid)="lastExitPaid = true" (dismissed)="dismissExit()"></app-exit-charge>
+
       <p class="alert alert-error" *ngIf="exitError" role="alert">{{ exitError }}</p>
 
       <form [formGroup]="exitForm" (ngSubmit)="submitExit()">

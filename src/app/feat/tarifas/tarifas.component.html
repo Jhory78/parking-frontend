@@ -1,0 +1,89 @@
+<div class="tarifas-page">
+  <header class="page-head">
+    <h2>Tarifas</h2>
+    <span class="now-badge" *ngIf="tariff" [ngClass]="tariff.applicableNow">
+      <span class="material-symbols-outlined">schedule</span>
+      Ahora aplica: tarifa {{ rateTypeLabels[tariff.applicableNow] | lowercase }}
+    </span>
+  </header>
+
+  <p class="alert alert-error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="loading" *ngIf="loading">Cargando...</p>
+
+  <ng-container *ngIf="tariff">
+    <!-- Valor por hora o fracción -->
+    <section class="table-card">
+      <header class="table-head">
+        <h3>Valor por hora o fracción</h3>
+      </header>
+      <div class="table-scroll">
+        <table class="rates-table">
+          <thead>
+            <tr>
+              <th>Vehículo</th>
+              <th *ngFor="let type of rateTypes" class="right" [class.current]="type === tariff.applicableNow">
+                {{ rateTypeLabels[type] }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let rates of tariff.rates">
+              <td>
+                <span class="type">
+                  <span class="material-symbols-outlined">{{ rates.vehicleType === 'CAR' ? 'directions_car' : 'two_wheeler' }}</span>
+                  {{ vehicleLabels[rates.vehicleType] }}
+                </span>
+              </td>
+              <td *ngFor="let type of rateTypes" class="right amount" [class.current]="type === tariff.applicableNow">
+                {{ formatCop(rateOf(rates, type)) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="info-grid">
+      <!-- Reglas -->
+      <section class="panel">
+        <header class="panel-head">
+          <span class="material-symbols-outlined panel-icon">rule</span>
+          <h3>Cómo se cobra</h3>
+        </header>
+        <dl class="facts">
+          <div>
+            <dt>Horario nocturno</dt>
+            <dd>{{ formatTime(tariff.nightStart) }} a {{ formatTime(tariff.nightEnd) }}</dd>
+          </div>
+          <div>
+            <dt>Tarifa mínima</dt>
+            <dd>{{ formatCop(tariff.minimumCharge) }}</dd>
+          </div>
+        </dl>
+        <ul class="rules">
+          <li>Cada hora empezada se cobra completa: 2 h 05 min son 3 horas.</li>
+          <li>La tarifa se elige por la <strong>hora de salida</strong> y se aplica a toda la estadía.</li>
+          <li>Si coinciden, manda la festiva, luego la nocturna y por último la normal.</li>
+          <li>Si el total es menor que la tarifa mínima, se cobra la mínima.</li>
+        </ul>
+      </section>
+
+      <!-- Festivos -->
+      <section class="panel">
+        <header class="panel-head">
+          <span class="material-symbols-outlined panel-icon holiday">celebration</span>
+          <h3>Próximos festivos</h3>
+        </header>
+        <ul class="holidays" *ngIf="holidays.length; else noHolidays">
+          <li *ngFor="let holiday of holidays">
+            <span class="holiday-date">{{ formatHoliday(holiday.date) }}</span>
+            <span class="holiday-name">{{ holiday.name }}</span>
+          </li>
+        </ul>
+        <ng-template #noHolidays>
+          <p class="muted">No hay festivos registrados próximamente.</p>
+        </ng-template>
+      </section>
+    </div>
+  </ng-container>
+</div>

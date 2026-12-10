@@ -23,3 +23,8 @@ export const ENTRIES_ENDPOINTS = {
   exit:      `${API_BASE}/entries/exit`,
   active:    `${API_BASE}/entries/active`,
 };
+
+export const BILLING_ENDPOINTS = {
+  rates:    `${API_BASE}/rates`,
+  payments: `${API_BASE}/payments`,
+};

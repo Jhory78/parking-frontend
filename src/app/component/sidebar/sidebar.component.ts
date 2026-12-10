@@ -19,6 +19,7 @@ export class SidebarComponent {
     { path: '/dashboard', label: 'Dashboard',       icon: 'space_dashboard', adminOnly: false },
     { path: '/ingresos',  label: 'Ingresos',        icon: 'garage',          adminOnly: false },
     { path: '/historial', label: 'Historial',       icon: 'history',         adminOnly: false },
+    { path: '/tarifas',   label: 'Tarifas',         icon: 'payments',        adminOnly: false },
     { path: '/parking',   label: 'Estacionamiento', icon: 'local_parking',   adminOnly: false },
     { path: '/usuarios',  label: 'Operarios',       icon: 'badge',           adminOnly: true },
   ];

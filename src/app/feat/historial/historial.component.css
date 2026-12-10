@@ -42,7 +42,10 @@ h2 { font-size: 2rem; font-weight: 800; }
 
 .table-scroll { overflow-x: auto; transition: opacity .15s ease; }
 .table-scroll.stale { opacity: .55; }
-.entries-table { width: 100%; min-width: 820px; border-collapse: collapse; }
+.entries-table { width: 100%; min-width: 920px; border-collapse: collapse; }
+.right { text-align: right; }
+.amount { display: block; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rate { display: block; color: var(--pk-ink-muted); font-size: .75rem; }
 .entries-table th {
   padding: .85rem 1.5rem;
   background: var(--pk-surface-soft);

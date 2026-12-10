@@ -50,6 +50,7 @@
             <th>Ingreso</th>
             <th>Salida</th>
             <th>Tiempo</th>
+            <th class="right">Cobro</th>
             <th>Registrado por</th>
           </tr>
         </thead>
@@ -69,6 +70,17 @@
               <ng-template #inside><span class="inside">Dentro</span></ng-template>
             </td>
             <td class="muted">{{ stayOf(entry) }}</td>
+            <td class="right">
+              <ng-container *ngIf="entry.charge as charge; else noCharge">
+                <span class="amount">{{ formatCop(charge.amount) }}</span>
+                <span class="rate">
+                  {{ rateTypeLabels[charge.rateType] }}<ng-container *ngIf="charge.minimumApplied"> · mínima</ng-container>
+                </span>
+              </ng-container>
+              <ng-template #noCharge>
+                <span class="muted" [title]="entry.exitTime ? 'Salida anterior a las tarifas' : 'Aún está dentro'">—</span>
+              </ng-template>
+            </td>
             <td>
               <ng-container *ngIf="entry.registeredBy as operator; else unknown">{{ operator.name }}</ng-container>
               <ng-template #unknown>
@@ -77,7 +89,7 @@
             </td>
           </tr>
           <tr *ngIf="!history.content.length">
-            <td colspan="7" class="empty">No hay ingresos con estos filtros.</td>
+            <td colspan="8" class="empty">No hay ingresos con estos filtros.</td>
           </tr>
         </tbody>
       </table>

@@ -1,0 +1,39 @@
+<div class="charge" *ngIf="charge as charge" [class.paid]="payment">
+  <div class="charge-head">
+    <span class="charge-label">{{ payment ? 'Total pagado' : 'Total a pagar' }}</span>
+    <span class="rate-badge" [ngClass]="charge.rateType">
+      Tarifa {{ rateTypeLabels[charge.rateType] | lowercase }}
+    </span>
+  </div>
+  <strong class="charge-amount">{{ formatCop(charge.amount) }}</strong>
+  <p class="charge-detail">
+    {{ charge.billedHours }} {{ charge.billedHours === 1 ? 'hora' : 'horas' }}
+    × {{ formatCop(charge.hourlyRate) }}
+    <ng-container *ngIf="charge.minimumApplied"> · se cobra la tarifa mínima</ng-container>
+  </p>
+
+  <ng-container *ngIf="!payment">
+    <span class="form-label">Método de pago</span>
+    <div class="methods" role="group" aria-label="Método de pago">
+      <button type="button" *ngFor="let option of methods"
+              [class.active]="method === option" [attr.aria-pressed]="method === option"
+              [disabled]="paying" (click)="selectMethod(option)">
+        <span class="material-symbols-outlined">{{ methodIcons[option] }}</span>
+        {{ methodLabels[option] }}
+      </button>
+    </div>
+
+    <p class="alert alert-error" *ngIf="error" role="alert">{{ error }}</p>
+
+    <button type="button" class="btn btn-primary full" [disabled]="paying" (click)="pay()">
+      <span class="material-symbols-outlined">point_of_sale</span>
+      {{ paying ? 'Registrando pago...' : 'Registrar pago' }}
+    </button>
+  </ng-container>
+
+  <div class="paid-row" *ngIf="payment" role="status">
+    <span class="material-symbols-outlined">check_circle</span>
+    <span>Pagado en {{ methodLabels[payment.method] | lowercase }} a las {{ payment.paidAt | date: 'HH:mm' }}</span>
+    <button type="button" class="link" (click)="dismissed.emit()">Cerrar</button>
+  </div>
+</div>

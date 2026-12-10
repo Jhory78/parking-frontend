@@ -1,0 +1,102 @@
+.tarifas-page { padding: 2rem 2rem 3rem; }
+
+.page-head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
+h2 { font-size: 2rem; font-weight: 800; }
+
+.now-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin-left: auto;
+  padding: .35rem .85rem;
+  border-radius: var(--pk-radius-pill);
+  color: var(--pk-primary);
+  background: var(--pk-primary-soft);
+  font-size: .82rem;
+  font-weight: 700;
+}
+.now-badge .material-symbols-outlined { font-size: 18px; }
+.now-badge.NIGHT { color: #b9b4ff; background: rgba(185, 180, 255, .14); }
+.now-badge.HOLIDAY { color: var(--pk-secondary); background: var(--pk-secondary-soft); }
+
+.alert { margin-bottom: 1rem; }
+.loading, .muted { color: var(--pk-ink-muted); }
+
+/* ---------- Tabla de tarifas ---------- */
+.table-card {
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--pk-border);
+  border-radius: var(--pk-radius-lg);
+  background: var(--pk-surface);
+  overflow: hidden;
+}
+.table-head { padding: 1.25rem 1.5rem; }
+.table-head h3 { font-size: 1.2rem; font-weight: 700; }
+.table-scroll { overflow-x: auto; }
+.rates-table { width: 100%; min-width: 520px; border-collapse: collapse; }
+.rates-table th {
+  padding: .85rem 1.5rem;
+  background: var(--pk-surface-soft);
+  color: var(--pk-ink-muted);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+.rates-table td {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--pk-border);
+  font-size: .95rem;
+}
+.rates-table .right { text-align: right; }
+.rates-table th.current { color: var(--pk-primary); }
+.rates-table td.current { background: var(--pk-primary-soft); color: var(--pk-ink); }
+.amount { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.type { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; }
+.type .material-symbols-outlined { font-size: 20px; color: var(--pk-primary); }
+
+/* ---------- Reglas y festivos ---------- */
+.info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+.panel {
+  padding: 1.5rem;
+  border: 1px solid var(--pk-border);
+  border-radius: var(--pk-radius-lg);
+  background: var(--pk-surface);
+}
+.panel-head { display: flex; align-items: center; gap: .6rem; margin-bottom: 1.1rem; }
+.panel-head h3 { font-size: 1.1rem; font-weight: 700; }
+.panel-icon { color: var(--pk-primary); font-size: 24px; }
+.panel-icon.holiday { color: var(--pk-secondary); }
+
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-bottom: 1.1rem; }
+.facts div { padding: .8rem 1rem; border-radius: var(--pk-radius); background: var(--pk-surface-soft); }
+.facts dt { color: var(--pk-ink-muted); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.facts dd { margin: .25rem 0 0; font-size: 1.05rem; font-weight: 700; }
+
+.rules { display: grid; gap: .55rem; padding-left: 1.1rem; color: var(--pk-ink-soft); font-size: .88rem; }
+.rules strong { color: var(--pk-ink); }
+
+.holidays { display: grid; list-style: none; margin: 0; padding: 0; }
+.holidays li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .7rem 0;
+  border-top: 1px solid var(--pk-border);
+  font-size: .9rem;
+}
+.holidays li:first-child { border-top: 0; padding-top: 0; }
+.holiday-date { color: var(--pk-ink); font-weight: 600; text-transform: capitalize; white-space: nowrap; }
+.holiday-name { color: var(--pk-ink-soft); text-align: right; }
+
+@media (max-width: 960px) {
+  .info-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .tarifas-page { padding: 1.5rem 1rem 2.5rem; }
+  h2 { font-size: 1.6rem; }
+  .now-badge { margin-left: 0; }
+  .panel { padding: 1.25rem; }
+}

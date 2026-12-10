@@ -1,3 +1,4 @@
+import { ChargeSummary } from './billing.model';
 import { VehicleType } from './parking.model';
 
 export type EntryStatus = 'ACTIVE' | 'CLOSED';
@@ -48,6 +49,8 @@ export interface EntryResponse {
   status: EntryStatus;
   /** null en los ingresos anteriores a que se guardara el operario. */
   registeredBy: { id: number; name: string } | null;
+  /** Cobro calculado en la salida; null mientras está dentro y en ingresos cerrados antes del Sprint 4. */
+  charge: ChargeSummary | null;
 }
 
 /** Filtros de GET /entries (RF-10). */

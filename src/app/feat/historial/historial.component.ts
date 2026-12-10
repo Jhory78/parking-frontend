@@ -5,7 +5,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { EntryService } from '../../services/entry.service';
 import { EntryHistoryResponse, EntryResponse, VEHICLE_TYPE_SINGULAR_LABELS } from '../../models/entry.model';
+import { RATE_TYPE_LABELS } from '../../models/billing.model';
 import { apiErrorMessage } from '../../utils/api-error.utils';
+import { formatCop } from '../../utils/money.utils';
 import { formatPlate } from '../../utils/plate.utils';
 import { formatMinutes, minutesSince } from '../../utils/time.utils';
 
@@ -33,6 +35,8 @@ function startOfLocalDay(date: string, days = 0): string {
 export class HistorialComponent implements OnInit {
   readonly singularLabels = VEHICLE_TYPE_SINGULAR_LABELS;
   readonly formatPlate = formatPlate;
+  readonly formatCop = formatCop;
+  readonly rateTypeLabels = RATE_TYPE_LABELS;
 
   filters = this.fb.nonNullable.group(
     { plate: '', from: '', to: '' },
