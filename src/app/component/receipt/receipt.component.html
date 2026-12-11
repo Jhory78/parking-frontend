@@ -1,0 +1,59 @@
+<div class="pk-backdrop stacked" (click)="close($event)">
+  <div #dialog class="pk-dialog receipt-dialog" tabindex="-1" role="dialog" aria-modal="true"
+       aria-labelledby="receipt-title" (click)="$event.stopPropagation()" (keydown.escape)="close($event)">
+    <header class="pk-dialog-head no-print">
+      <h3 id="receipt-title">Comprobante de pago</h3>
+      <button type="button" class="pk-icon-btn" (click)="close($event)" aria-label="Cerrar">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </header>
+
+    <p class="muted" *ngIf="loading">Cargando...</p>
+    <p class="alert alert-error" *ngIf="error" role="alert">{{ error }}</p>
+
+    <article class="receipt print-area" *ngIf="receipt as r">
+      <header class="receipt-brand">
+        <strong>Parking System</strong>
+        <span>Comprobante de pago</span>
+        <span class="receipt-number">{{ r.number }}</span>
+      </header>
+
+      <p class="voided-stamp" *ngIf="r.voided">
+        ANULADO<ng-container *ngIf="r.voidedAt"> el {{ r.voidedAt | date: 'dd/MM/yyyy HH:mm' }}</ng-container>
+        <span *ngIf="r.voidReason">{{ r.voidReason }}</span>
+      </p>
+
+      <dl>
+        <dt>Placa</dt><dd><strong>{{ formatPlate(r.plate) }}</strong></dd>
+        <dt>Vehículo</dt><dd>{{ vehicleTypeLabels[r.vehicleType] }}</dd>
+        <dt>Plaza</dt><dd>{{ r.space }}</dd>
+        <dt>Ingreso</dt><dd>{{ r.entryTime | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        <dt>Salida</dt><dd>{{ r.exitTime | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        <dt>Tiempo</dt><dd>{{ formatMinutes(r.durationMinutes) }}</dd>
+        <dt>Tarifa</dt><dd>{{ rateTypeLabels[r.charge.rateType] }}</dd>
+        <dt>Detalle</dt>
+        <dd>
+          {{ r.charge.billedHours }} {{ r.charge.billedHours === 1 ? 'hora' : 'horas' }} × {{ formatCop(r.charge.hourlyRate) }}
+          <ng-container *ngIf="r.charge.minimumApplied"> (tarifa mínima)</ng-container>
+        </dd>
+        <dt>Método</dt><dd>{{ methodLabels[r.method] }}</dd>
+        <dt>Pagado</dt><dd>{{ r.paidAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        <dt>Atendió</dt><dd>{{ r.registeredBy.name }}</dd>
+      </dl>
+
+      <div class="receipt-total">
+        <span>Total</span>
+        <strong>{{ formatCop(r.charge.amount) }}</strong>
+      </div>
+      <p class="receipt-foot">Conserve este comprobante para cualquier reclamación.</p>
+    </article>
+
+    <div class="pk-dialog-actions no-print">
+      <button type="button" class="btn btn-outlined" (click)="close($event)">Cerrar</button>
+      <button type="button" class="btn btn-primary" [disabled]="!receipt" (click)="print()">
+        <span class="material-symbols-outlined">print</span>
+        Imprimir
+      </button>
+    </div>
+  </div>
+</div>

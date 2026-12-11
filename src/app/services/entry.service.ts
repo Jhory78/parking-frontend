@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ENTRIES_ENDPOINTS } from '../constants/api.constants';
+import { ReasonRequest } from '../models/billing.model';
 import {
   EntryHistoryFilters,
   EntryHistoryResponse,
@@ -32,10 +33,19 @@ export class EntryService {
     return this.http.post<EntryResponse>(ENTRIES_ENDPOINTS.entries, request);
   }
 
-  /** Cierra el ingreso activo de la placa y libera su plaza. */
+  /** Cierra el ingreso activo de la placa y calcula el cobro. La plaza se libera al pagar (RF-34). */
   registerExit(plate: string): Observable<EntryResponse> {
     const body: RegisterExitRequest = { plate };
     return this.http.post<EntryResponse>(ENTRIES_ENDPOINTS.exit, body);
+  }
+
+  /**
+   * Cancela un ingreso registrado por error (p. ej. placa mal leída): sin cobro y con la plaza libre.
+   * Un operario solo puede hacerlo en los primeros 15 minutos; un administrador, siempre.
+   */
+  cancelEntry(entryId: number, reason: string): Observable<EntryResponse> {
+    const body: ReasonRequest = { reason };
+    return this.http.post<EntryResponse>(ENTRIES_ENDPOINTS.cancel(entryId), body);
   }
 
   /** RF-10: vehículos dentro, del ingreso más reciente al más antiguo. */

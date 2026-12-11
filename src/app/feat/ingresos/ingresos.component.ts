@@ -344,15 +344,19 @@ export class IngresosComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** Cierra un ingreso automático mal leído y abre el formulario con la placa para corregirla. */
+  /**
+   * Cancela un ingreso automático mal leído (sin cobro y con la plaza libre) y abre el formulario con la placa
+   * para corregirla. No se registra su salida: con el RF-34 la plaza quedaría ocupada esperando un pago.
+   */
   async correctLastEntry(): Promise<void> {
     const entry = this.lastEntry;
     if (!entry) return;
 
     const confirmed = await this.confirmDialog.confirm({
       title: 'Corregir placa',
-      message: `Se registrará la salida de ${formatPlate(entry.plate)} de la plaza ${entry.space.code} `
-        + 'y ese registro quedará en el historial. Después podrás ingresar la placa correcta.',
+      message: `Se cancelará el ingreso de ${formatPlate(entry.plate)} en la plaza ${entry.space.code}: no tendrá cobro, `
+        + 'la plaza quedará libre y el registro aparecerá como cancelado en el historial. '
+        + 'Después podrás ingresar la placa correcta.',
       confirmText: 'Corregir',
       icon: 'edit_note'
     });
@@ -361,17 +365,18 @@ export class IngresosComponent implements OnInit, OnDestroy {
     this.correctingEntry = true;
     this.clearEntryMessages();
 
-    this.entryService.registerExit(entry.plate).subscribe({
-      next: closedEntry => {
+    this.entryService.cancelEntry(entry.id, `Placa mal leída: ${formatPlate(entry.plate)}`).subscribe({
+      next: cancelledEntry => {
         this.correctingEntry = false;
         this.lastEntry = null;
-        this.activeEntries.update(entries => entries.filter(active => active.id !== closedEntry.id));
+        this.activeEntries.update(entries => entries.filter(active => active.id !== cancelledEntry.id));
         this.startManualEntry('Corrige la placa y confirma el ingreso.');
-        this.entryForm.controls.plate.setValue(formatPlate(closedEntry.plate));
+        this.entryForm.controls.plate.setValue(formatPlate(cancelledEntry.plate));
       },
       error: err => {
         this.correctingEntry = false;
-        this.entryError = apiFieldErrors(err)['plate'] ?? apiErrorMessage(err, 'No se pudo corregir el ingreso');
+        // 409 si pasaron más de 15 minutos: debe hacerlo un administrador
+        this.entryError = apiFieldErrors(err)['reason'] ?? apiErrorMessage(err, 'No se pudo corregir el ingreso');
       }
     });
   }
@@ -421,7 +426,8 @@ export class IngresosComponent implements OnInit, OnDestroy {
   private get unpaidChargeWarning(): string {
     const charge = this.lastExit?.charge;
     if (!this.lastExit || !charge || this.lastExitPaid) return '';
-    return `El cobro de ${formatPlate(this.lastExit.plate)} (${formatCop(charge.amount)}) aún no está registrado como pagado.`;
+    return `El cobro de ${formatPlate(this.lastExit.plate)} (${formatCop(charge.amount)}) aún no está registrado como pagado `
+      + `y la plaza ${this.lastExit.space.code} seguirá ocupada hasta que se pague (se puede cobrar desde el historial).`;
   }
 
   private registerExit(plate: string): void {

@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OccupancyStreamService } from '../../core/spaces/occupancy-stream.service';
 import { ConfirmDialogService } from '../../core/feedback/confirm-dialog.service';
+import { ChargeDialogComponent } from '../../component/charge-dialog/charge-dialog.component';
+import { EntryResponse } from '../../models/entry.model';
 import { EntryService } from '../../services/entry.service';
 import { SpaceService } from '../../services/space.service';
 import {
@@ -34,7 +36,7 @@ interface Zone {
 @Component({
   selector: 'app-parking',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ChargeDialogComponent],
   templateUrl: './parking.component.html',
   styleUrls: ['./parking.component.css']
 })
@@ -68,6 +70,8 @@ export class ParkingComponent implements OnInit {
 
   loading = true;
   updatingSpaceId: number | null = null;
+  /** Ingreso de una plaza "por pagar" que se está cobrando (RF-34). */
+  chargingEntry: EntryResponse | null = null;
   error = '';
 
   readonly formatPlate = formatPlate;
@@ -121,7 +125,10 @@ export class ParkingComponent implements OnInit {
       title: occupying ? `Ocupar el espacio ${space.code}` : `Liberar el espacio ${space.code}`,
       message: occupying
         ? 'El espacio quedará marcado como ocupado y no se asignará a nuevos ingresos.'
-        : 'El espacio quedará disponible para nuevos ingresos.',
+        : space.awaitingPayment && space.currentPlate
+          ? `${formatPlate(space.currentPlate)} salió sin pagar. El espacio quedará disponible y el cobro seguirá `
+            + 'pendiente en el historial.'
+          : 'El espacio quedará disponible para nuevos ingresos.',
       confirmText: occupying ? 'Marcar como ocupado' : 'Liberar espacio',
       icon: occupying ? 'local_parking' : 'lock_open'
     });
@@ -174,6 +181,35 @@ export class ParkingComponent implements OnInit {
         this.error = apiErrorMessage(err, 'No se pudo registrar la salida');
         this.updatingSpaceId = null;
         this.loadSpaces();
+      }
+    });
+  }
+
+  /**
+   * RF-34: cobra el ingreso que dejó la plaza "por pagar". La plaza no guarda el ingreso, así que se busca en el
+   * historial por placa: el cerrado y pendiente de esta plaza con la misma hora de ingreso.
+   */
+  chargeSpace(space: SpaceResponse): void {
+    const plate = space.currentPlate;
+    if (!plate) return;
+
+    this.error = '';
+    this.updatingSpaceId = space.id;
+    this.entryService.findHistory({ plate, page: 0, size: 20 }).subscribe({
+      next: history => {
+        this.updatingSpaceId = null;
+        const pending = history.content.filter(entry => entry.paymentStatus === 'PENDING'
+          && entry.space.id === space.id && entry.plate === plate);
+        const entry = pending.find(candidate => candidate.entryTime === space.occupiedSince) ?? pending[0];
+        if (entry) {
+          this.chargingEntry = entry;
+        } else {
+          this.error = `No se encontró el cobro pendiente de ${formatPlate(plate)}; revisa el historial.`;
+        }
+      },
+      error: err => {
+        this.updatingSpaceId = null;
+        this.error = apiErrorMessage(err, 'No se pudo cargar el cobro');
       }
     });
   }

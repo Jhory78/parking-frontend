@@ -168,6 +168,7 @@
             Tiempo dentro <strong>{{ formatMinutes(lastExit.durationMinutes) }}</strong>
             · {{ lastExit.entryTime | date: 'HH:mm' }} a {{ lastExit.exitTime | date: 'HH:mm' }}
           </div>
+          <div class="assigned" *ngIf="!lastExitPaid">La plaza se libera al registrar el pago.</div>
         </div>
       </div>
 

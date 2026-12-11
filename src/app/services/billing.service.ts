@@ -2,9 +2,15 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { BILLING_ENDPOINTS } from '../constants/api.constants';
-import { PaymentResponse, RegisterPaymentRequest, TariffResponse } from '../models/billing.model';
+import {
+  PaymentResponse,
+  ReasonRequest,
+  ReceiptResponse,
+  RegisterPaymentRequest,
+  TariffResponse
+} from '../models/billing.model';
 
-/** Tarifas y cobro (Sprint 4). Disponible para OPERATOR y ADMIN. */
+/** Tarifas, cobro y pagos. Disponible para OPERATOR y ADMIN, salvo anular un pago (solo ADMIN). */
 @Injectable({ providedIn: 'root' })
 export class BillingService {
   constructor(private http: HttpClient) {}
@@ -20,5 +26,24 @@ export class BillingService {
    */
   registerPayment(request: RegisterPaymentRequest): Observable<PaymentResponse> {
     return this.http.post<PaymentResponse>(BILLING_ENDPOINTS.payments, request);
+  }
+
+  /** Un pago, anulado o no. */
+  getPayment(paymentId: number): Observable<PaymentResponse> {
+    return this.http.get<PaymentResponse>(BILLING_ENDPOINTS.payment(paymentId));
+  }
+
+  /** RF-31: comprobante de pago. */
+  getReceipt(paymentId: number): Observable<ReceiptResponse> {
+    return this.http.get<ReceiptResponse>(BILLING_ENDPOINTS.receipt(paymentId));
+  }
+
+  /**
+   * RF-32: anula un pago (solo ADMIN). El ingreso vuelve a quedar pendiente y se puede cobrar otra vez.
+   * 409 si ya estaba anulado.
+   */
+  voidPayment(paymentId: number, reason: string): Observable<PaymentResponse> {
+    const body: ReasonRequest = { reason };
+    return this.http.post<PaymentResponse>(BILLING_ENDPOINTS.voidPayment(paymentId), body);
   }
 }

@@ -87,3 +87,4 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
+.link + .link { margin-left: .75rem; }

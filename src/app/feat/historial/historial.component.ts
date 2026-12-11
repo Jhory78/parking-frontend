@@ -1,11 +1,14 @@
-import { Component, DestroyRef, HostListener, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { EntryService } from '../../services/entry.service';
 import { EntryHistoryResponse, EntryResponse, VEHICLE_TYPE_SINGULAR_LABELS } from '../../models/entry.model';
-import { ExitChargeComponent } from '../../component/exit-charge/exit-charge.component';
+import { ChargeDialogComponent } from '../../component/charge-dialog/charge-dialog.component';
+import { ReceiptComponent } from '../../component/receipt/receipt.component';
+import { VoidPaymentDialogComponent } from '../../component/void-payment-dialog/void-payment-dialog.component';
+import { CurrentUserService } from '../../core/users/current-user.service';
 import { PAYMENT_METHOD_LABELS, PaymentResponse, RATE_TYPE_LABELS } from '../../models/billing.model';
 import { apiErrorMessage } from '../../utils/api-error.utils';
 import { formatCop } from '../../utils/money.utils';
@@ -25,11 +28,14 @@ function startOfLocalDay(date: string, days = 0): string {
   return new Date(year, month - 1, day + days).toISOString();
 }
 
-/** Historial de ingresos (RF-10), incluidos los vehículos que ya salieron, con el estado de su pago (RF-30). */
+/**
+ * Historial de ingresos (RF-10), incluidos los vehículos que ya salieron, con el estado de su pago (RF-30).
+ * Desde aquí se cobra un pendiente, se ve el comprobante (RF-31) y un administrador anula un pago (RF-32).
+ */
 @Component({
   selector: 'app-historial',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ExitChargeComponent],
+  imports: [CommonModule, ReactiveFormsModule, ChargeDialogComponent, ReceiptComponent, VoidPaymentDialogComponent],
   templateUrl: './historial.component.html',
   styleUrls: ['./historial.component.css']
 })
@@ -42,7 +48,10 @@ export class HistorialComponent implements OnInit {
 
   /** Ingreso pendiente que se está cobrando en el modal. */
   chargingEntry: EntryResponse | null = null;
-  paidInDialog = false;
+  /** Pago cuyo comprobante se está mostrando. */
+  receiptPaymentId: number | null = null;
+  /** Ingreso pagado cuyo pago se está anulando (solo ADMIN). */
+  voidingEntry: EntryResponse | null = null;
 
   filters = this.fb.nonNullable.group(
     { plate: '', from: '', to: '' },
@@ -58,7 +67,8 @@ export class HistorialComponent implements OnInit {
   constructor(
     private entryService: EntryService,
     private fb: FormBuilder,
-    private destroyRef: DestroyRef
+    private destroyRef: DestroyRef,
+    public currentUser: CurrentUserService
   ) {}
 
   ngOnInit(): void {
@@ -118,30 +128,35 @@ export class HistorialComponent implements OnInit {
 
   openCharge(entry: EntryResponse): void {
     this.chargingEntry = entry;
-    this.paidInDialog = false;
   }
 
   /** Marca la fila como pagada sin volver a pedir la página. */
   onPaid(entryId: number, payment: PaymentResponse): void {
-    this.paidInDialog = true;
-    if (!this.history) return;
-
     const { id, method, paidAt, registeredBy } = payment;
-    this.history = {
-      ...this.history,
-      content: this.history.content.map(entry => entry.id === entryId
-        ? { ...entry, paymentStatus: 'PAID' as const, payment: { id, method, paidAt, registeredBy } }
-        : entry)
-    };
+    this.updateEntry(entryId, { paymentStatus: 'PAID', payment: { id, method, paidAt, registeredBy } });
   }
 
-  @HostListener('document:keydown.escape')
-  closeCharge(): void {
-    if (!this.chargingEntry) return;
+  closeCharge(paid: boolean): void {
     this.chargingEntry = null;
     // Si no se pagó aquí, otro operario pudo cobrarlo mientras tanto (409): se refresca la página
-    if (!this.paidInDialog && this.history) {
+    if (!paid && this.history) {
       this.load(this.history.page);
     }
+  }
+
+  // ── Anulación de un pago (RF-32, solo ADMIN) ──────────────────
+
+  /** El ingreso vuelve a quedar pendiente y se puede cobrar otra vez. */
+  onVoided(entryId: number): void {
+    this.voidingEntry = null;
+    this.updateEntry(entryId, { paymentStatus: 'PENDING', payment: null });
+  }
+
+  private updateEntry(entryId: number, changes: Partial<EntryResponse>): void {
+    if (!this.history) return;
+    this.history = {
+      ...this.history,
+      content: this.history.content.map(entry => (entry.id === entryId ? { ...entry, ...changes } : entry))
+    };
   }
 }

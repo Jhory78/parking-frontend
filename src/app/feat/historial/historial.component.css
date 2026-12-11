@@ -62,17 +62,6 @@ h2 { font-size: 2rem; font-weight: 800; }
   font-size: .9rem;
   vertical-align: middle;
 }
-.plate-tag {
-  display: inline-block;
-  padding: .15rem .55rem;
-  border: 1px solid var(--pk-border-strong);
-  border-radius: 6px;
-  color: var(--pk-ink);
-  background: var(--pk-surface-highest);
-  font-weight: 800;
-  letter-spacing: .08em;
-  white-space: nowrap;
-}
 .type { display: inline-flex; align-items: center; gap: .35rem; color: var(--pk-ink-soft); }
 .type .material-symbols-outlined { font-size: 18px; color: var(--pk-primary); }
 .space { font-weight: 700; }
@@ -92,62 +81,24 @@ h2 { font-size: 2rem; font-weight: 800; }
 .pager .material-symbols-outlined { font-size: 16px; }
 
 /* ---------- Estado del pago ---------- */
-.pay-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: .25rem;
-  padding: .15rem .6rem;
-  border-radius: var(--pk-radius-pill);
-  font-size: .75rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.pay-badge .material-symbols-outlined { font-size: 15px; }
-.pay-badge.paid { color: var(--pk-success); background: var(--pk-success-soft); }
-.pay-badge.pending { color: var(--pk-secondary); background: var(--pk-secondary-soft); }
 .pay-detail { display: block; margin-top: .25rem; color: var(--pk-ink-muted); font-size: .75rem; white-space: nowrap; }
 .pending { display: flex; align-items: center; gap: .6rem; }
-.btn-sm .material-symbols-outlined { font-size: 16px; }
-
-/* ---------- Modal de cobro ---------- */
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-  background: rgba(8, 14, 27, .7);
-  backdrop-filter: blur(4px);
-}
-.dialog {
-  width: 100%;
-  max-width: 440px;
-  max-height: calc(100vh - 3rem);
-  overflow-y: auto;
-  padding: 1.5rem;
-  border: 1px solid var(--pk-border);
-  border-radius: var(--pk-radius-lg);
-  background: var(--pk-surface);
-  box-shadow: var(--pk-shadow-lg);
-}
-.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.dialog-head h3 { display: flex; align-items: center; gap: .6rem; font-size: 1.2rem; }
-.dialog-meta { margin: .5rem 0 1.25rem; color: var(--pk-ink-muted); font-size: .85rem; }
-.dialog-actions { display: flex; justify-content: flex-end; }
-.icon-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
+.cancelled { margin-left: .4rem; }
+.pay-actions { display: flex; gap: .75rem; margin-top: .3rem; }
+.link {
+  padding: 0;
   border: 0;
-  border-radius: 50%;
-  color: var(--pk-ink-muted);
-  background: transparent;
+  color: var(--pk-primary);
+  background: none;
+  font: inherit;
+  font-size: .75rem;
+  font-weight: 700;
   cursor: pointer;
 }
-.icon-btn:hover { color: var(--pk-ink); background: var(--pk-surface-high); }
+.link:hover { text-decoration: underline; }
+.link.danger { color: var(--pk-danger); }
+
+.btn-sm .material-symbols-outlined { font-size: 16px; }
 
 @media (max-width: 860px) {
   .historial-page { padding: 1.5rem 1rem 2.5rem; }

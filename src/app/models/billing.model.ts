@@ -82,4 +82,40 @@ export interface PaymentResponse {
   /** ISO-8601 UTC */
   paidAt: string;
   registeredBy: { id: number; name: string };
+  /** RF-32: un pago anulado ya no cuenta y el ingreso vuelve a quedar pendiente. */
+  voided: boolean;
+  voidedAt: string | null;
+  voidedBy: { id: number; name: string } | null;
+  voidReason: string | null;
 }
+
+/** GET /payments/{id}/receipt (RF-31). Un pago anulado conserva su comprobante, marcado como anulado. */
+export interface ReceiptResponse {
+  /** "RC-000007" */
+  number: string;
+  paymentId: number;
+  entryId: number;
+  plate: string;
+  vehicleType: VehicleType;
+  /** Código de la plaza. */
+  space: string;
+  /** ISO-8601 UTC */
+  entryTime: string;
+  exitTime: string;
+  durationMinutes: number;
+  charge: ChargeSummary;
+  method: PaymentMethod;
+  paidAt: string;
+  registeredBy: { id: number; name: string };
+  voided: boolean;
+  voidedAt: string | null;
+  voidReason: string | null;
+}
+
+/** Motivo para anular un pago o cancelar un ingreso: de 5 a 255 caracteres. */
+export interface ReasonRequest {
+  reason: string;
+}
+
+export const REASON_MIN_LENGTH = 5;
+export const REASON_MAX_LENGTH = 255;

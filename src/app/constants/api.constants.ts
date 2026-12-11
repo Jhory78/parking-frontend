@@ -22,9 +22,13 @@ export const ENTRIES_ENDPOINTS = {
   recognize: `${API_BASE}/entries/recognize`,
   exit:      `${API_BASE}/entries/exit`,
   active:    `${API_BASE}/entries/active`,
+  cancel:    (entryId: number) => `${API_BASE}/entries/${entryId}/cancel`,
 };
 
 export const BILLING_ENDPOINTS = {
   rates:    `${API_BASE}/rates`,
   payments: `${API_BASE}/payments`,
+  payment:  (paymentId: number) => `${API_BASE}/payments/${paymentId}`,
+  receipt:  (paymentId: number) => `${API_BASE}/payments/${paymentId}/receipt`,
+  voidPayment: (paymentId: number) => `${API_BASE}/payments/${paymentId}/void`,
 };

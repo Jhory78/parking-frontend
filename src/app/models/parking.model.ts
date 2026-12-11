@@ -23,6 +23,8 @@ export interface SpaceResponse {
   currentPlate: string | null;
   /** Hora de ingreso (ISO-8601 UTC) de ese vehículo; null en los mismos casos. */
   occupiedSince: string | null;
+  /** RF-34: el vehículo ya salió y la plaza se libera al pagar. */
+  awaitingPayment: boolean;
 }
 
 /** GET /spaces/availability (RF-17) */

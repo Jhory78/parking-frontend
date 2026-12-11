@@ -153,7 +153,10 @@ h2 { font-size: 2rem; font-weight: 800; }
 }
 .since { position: relative; color: var(--pk-ink-muted); font-size: .8rem; }
 .release { position: relative; align-self: flex-start; }
-.release .material-symbols-outlined { font-size: 16px; }
+.occupied-card .material-symbols-outlined:not(.card-icon) { font-size: 16px; }
+.actions { position: relative; display: flex; flex-wrap: wrap; gap: .5rem; }
+.occupied-card.awaiting { border-style: dashed; }
+.occupied-card.awaiting .status { color: var(--pk-primary); }
 
 /* Plazas libres */
 .free-label {

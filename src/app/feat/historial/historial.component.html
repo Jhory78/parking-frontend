@@ -69,6 +69,8 @@
             <td>
               <ng-container *ngIf="entry.exitTime; else inside">{{ entry.exitTime | date: 'dd/MM/yyyy HH:mm' }}</ng-container>
               <ng-template #inside><span class="inside">Dentro</span></ng-template>
+              <span class="pay-badge muted cancelled" *ngIf="entry.status === 'CANCELLED'"
+                    title="Ingreso registrado por error: no tiene cobro">Cancelado</span>
             </td>
             <td class="muted">{{ stayOf(entry) }}</td>
             <td class="right">
@@ -79,7 +81,8 @@
                 </span>
               </ng-container>
               <ng-template #noCharge>
-                <span class="muted" [title]="entry.exitTime ? 'Salida anterior a las tarifas' : 'Aún está dentro'">—</span>
+                <span class="muted" [title]="entry.status === 'CANCELLED' ? 'Ingreso cancelado: sin cobro'
+                  : entry.exitTime ? 'Salida anterior a las tarifas' : 'Aún está dentro'">—</span>
               </ng-template>
             </td>
             <td [ngSwitch]="entry.paymentStatus">
@@ -88,10 +91,16 @@
                   <span class="material-symbols-outlined">check_circle</span>
                   Pagado
                 </span>
-                <span class="pay-detail" *ngIf="entry.payment as payment"
-                      [title]="'Registrado por ' + payment.registeredBy.name">
-                  {{ paymentMethodLabels[payment.method] }} · {{ payment.paidAt | date: 'dd/MM HH:mm' }}
-                </span>
+                <ng-container *ngIf="entry.payment as payment">
+                  <span class="pay-detail" [title]="'Registrado por ' + payment.registeredBy.name">
+                    {{ paymentMethodLabels[payment.method] }} · {{ payment.paidAt | date: 'dd/MM HH:mm' }}
+                  </span>
+                  <span class="pay-actions">
+                    <button type="button" class="link" (click)="receiptPaymentId = payment.id">Comprobante</button>
+                    <button type="button" class="link danger" *ngIf="currentUser.hasRole('ADMIN')"
+                            (click)="voidingEntry = entry">Anular</button>
+                  </span>
+                </ng-container>
               </ng-container>
               <div class="pending" *ngSwitchCase="'PENDING'">
                 <span class="pay-badge pending">Pendiente</span>
@@ -132,26 +141,14 @@
   </section>
 
   <!-- Cobro de un ingreso pendiente (RF-30) -->
-  <div class="backdrop" *ngIf="chargingEntry as entry" (click)="closeCharge()">
-    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="charge-title" (click)="$event.stopPropagation()">
-      <header class="dialog-head">
-        <h3 id="charge-title">Cobrar <span class="plate-tag">{{ formatPlate(entry.plate) }}</span></h3>
-        <button type="button" class="icon-btn" (click)="closeCharge()" aria-label="Cerrar">
-          <span class="material-symbols-outlined">close</span>
-        </button>
-      </header>
-      <p class="dialog-meta">
-        Plaza {{ entry.space.code }} · {{ entry.entryTime | date: 'dd/MM HH:mm' }} a
-        {{ entry.exitTime | date: 'dd/MM HH:mm' }} · {{ stayOf(entry) }}
-      </p>
+  <app-charge-dialog *ngIf="chargingEntry as entry" [entry]="entry"
+                     (paid)="onPaid(entry.id, $event)" (closed)="closeCharge($event)"></app-charge-dialog>
 
-      <app-exit-charge [entry]="entry" [dismissible]="false" (paid)="onPaid(entry.id, $event)"></app-exit-charge>
+  <!-- Comprobante (RF-31) -->
+  <app-receipt *ngIf="receiptPaymentId as paymentId" [paymentId]="paymentId"
+               (closed)="receiptPaymentId = null"></app-receipt>
 
-      <div class="dialog-actions">
-        <button type="button" class="btn btn-outlined" (click)="closeCharge()">
-          {{ paidInDialog ? 'Listo' : 'Cancelar' }}
-        </button>
-      </div>
-    </div>
-  </div>
+  <!-- Anulación de un pago (RF-32) -->
+  <app-void-payment-dialog *ngIf="voidingEntry as entry" [entry]="entry"
+                           (voided)="onVoided(entry.id)" (closed)="voidingEntry = null"></app-void-payment-dialog>
 </div>

@@ -1,7 +1,8 @@
 import { ChargeSummary, EntryPayment, PaymentStatus } from './billing.model';
 import { VehicleType } from './parking.model';
 
-export type EntryStatus = 'ACTIVE' | 'CLOSED';
+/** CANCELLED: registrado por error (p. ej. placa mal leída); sin cobro y con la plaza liberada. */
+export type EntryStatus = 'ACTIVE' | 'CLOSED' | 'CANCELLED';
 
 /** Etiquetas en singular, para un vehículo concreto. */
 export const VEHICLE_TYPE_SINGULAR_LABELS: Record<VehicleType, string> = {
@@ -49,11 +50,11 @@ export interface EntryResponse {
   status: EntryStatus;
   /** null en los ingresos anteriores a que se guardara el operario. */
   registeredBy: { id: number; name: string } | null;
-  /** Cobro calculado en la salida; null mientras está dentro y en ingresos cerrados antes del Sprint 4. */
+  /** Cobro calculado en la salida; null mientras está dentro, si se canceló y en ingresos cerrados antes del Sprint 4. */
   charge: ChargeSummary | null;
   /** Siempre NO_CHARGE en ingresos activos y PENDING justo después de la salida. */
   paymentStatus: PaymentStatus;
-  /** Solo cuando paymentStatus es PAID. */
+  /** Solo cuando paymentStatus es PAID. Un pago anulado no aparece: el ingreso vuelve a PENDING. */
   payment: EntryPayment | null;
 }
 

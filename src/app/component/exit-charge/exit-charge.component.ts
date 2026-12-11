@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BillingService } from '../../services/billing.service';
+import { ReceiptComponent } from '../receipt/receipt.component';
 import {
   ChargeSummary,
   EntryPayment,
@@ -15,13 +16,13 @@ import { apiErrorMessage } from '../../utils/api-error.utils';
 import { formatCop } from '../../utils/money.utils';
 
 /**
- * Resumen del cobro de una salida (RF-28, RF-29) y registro de su pago (RF-30).
+ * Resumen del cobro de una salida (RF-28, RF-29), registro de su pago (RF-30) y comprobante (RF-31).
  * Sirve justo después de la salida y para cobrar un ingreso pendiente desde el historial.
  */
 @Component({
   selector: 'app-exit-charge',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ReceiptComponent],
   templateUrl: './exit-charge.component.html',
   styleUrls: ['./exit-charge.component.css']
 })
@@ -43,6 +44,7 @@ export class ExitChargeComponent implements OnInit {
   paying = false;
   error = '';
   payment: EntryPayment | null = null;
+  showReceipt = false;
 
   constructor(private billingService: BillingService) {}
 
@@ -72,6 +74,8 @@ export class ExitChargeComponent implements OnInit {
         const { id, method, paidAt, registeredBy } = payment;
         this.payment = { id, method, paidAt, registeredBy };
         this.paid.emit(payment);
+        // RF-31: el comprobante se entrega al usuario apenas paga
+        this.showReceipt = true;
       },
       error: err => {
         this.paying = false;

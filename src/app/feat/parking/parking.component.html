@@ -59,10 +59,13 @@
         class="occupied-card"
         *ngFor="let space of zone.occupied"
         [class.flash]="flashing().has(space.id)"
+        [class.awaiting]="space.awaitingPayment"
       >
         <div class="card-top">
           <span class="code">{{ space.code }}</span>
-          <span class="status">Ocupado</span>
+          <!-- RF-34: el vehículo ya salió y la plaza se libera al pagar -->
+          <span class="status" *ngIf="!space.awaitingPayment; else awaitingStatus">Ocupado</span>
+          <ng-template #awaitingStatus><span class="status">Por pagar</span></ng-template>
         </div>
         <!-- Vehículo registrado por placa (Sprint 3); las ocupadas a mano no tienen placa -->
         <div class="vehicle" *ngIf="space.currentPlate; else manualOccupation">
@@ -73,6 +76,18 @@
           <span class="since">Ocupada a mano</span>
         </ng-template>
         <span class="material-symbols-outlined card-icon">{{ zone.icon }}</span>
+        <div class="actions" *ngIf="space.awaitingPayment; else exitAction">
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="updatingSpaceId === space.id"
+                  (click)="chargeSpace(space)">
+            <span class="material-symbols-outlined">point_of_sale</span>
+            {{ updatingSpaceId === space.id ? 'Buscando...' : 'Cobrar' }}
+          </button>
+          <button type="button" class="btn btn-outlined btn-sm" [disabled]="updatingSpaceId === space.id"
+                  (click)="toggleStatus(space)" title="El conductor se fue sin pagar">
+            Liberar sin pago
+          </button>
+        </div>
+        <ng-template #exitAction>
         <button
           type="button"
           class="btn btn-outlined btn-sm release"
@@ -85,6 +100,7 @@
           </ng-container>
           <ng-template #releaseLabel>{{ space.currentPlate ? 'Registrar salida' : 'Liberar' }}</ng-template>
         </button>
+        </ng-template>
       </article>
     </div>
 
@@ -113,4 +129,8 @@
   </section>
 
   <p class="loading" *ngIf="!loading && !zones().length && !error">No hay espacios registrados.</p>
+
+  <!-- Cobro de una plaza "por pagar" (RF-30, RF-34): al pagar, la plaza liberada llega por el stream -->
+  <app-charge-dialog *ngIf="chargingEntry as entry" [entry]="entry"
+                     (closed)="chargingEntry = null"></app-charge-dialog>
 </div>
