@@ -1,0 +1,89 @@
+<dl class="rpt-stats">
+  <div class="rpt-stat">
+    <dt>Total recibido</dt>
+    <dd>{{ formatCop(report.total.amount) }}</dd>
+    <small>{{ report.total.payments }} {{ report.total.payments === 1 ? 'pago' : 'pagos' }}</small>
+  </div>
+  <div class="rpt-stat" *ngFor="let item of report.byVehicleType">
+    <dt>{{ typeLabels[item.vehicleType] }}</dt>
+    <dd>{{ formatCop(item.amount) }}</dd>
+    <small>{{ share(item.amount) }} del total · {{ item.payments }} {{ item.payments === 1 ? 'pago' : 'pagos' }}</small>
+  </div>
+  <div class="rpt-stat">
+    <dt>Pagos anulados</dt>
+    <dd>{{ formatCop(report.voided.amount) }}</dd>
+    <small>{{ report.voided.payments }} · no suman al total</small>
+  </div>
+</dl>
+
+<section class="rpt-card">
+  <app-bar-chart title="Ingresos por día" [bars]="dailyBars" [formatValue]="formatCop"></app-bar-chart>
+</section>
+
+<div class="rpt-grid">
+  <section class="rpt-card">
+    <h3>Por forma de pago</h3>
+    <table class="rpt-table">
+      <thead>
+        <tr><th>Forma de pago</th><th class="num">Pagos</th><th class="num">Monto</th><th class="num">%</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of report.byPaymentMethod">
+          <td>{{ methodLabels[item.method] }}</td>
+          <td class="num">{{ item.payments }}</td>
+          <td class="num">{{ formatCop(item.amount) }}</td>
+          <td class="num">{{ share(item.amount) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="rpt-card">
+    <h3>Por tipo de vehículo</h3>
+    <table class="rpt-table">
+      <thead>
+        <tr><th>Tipo</th><th class="num">Pagos</th><th class="num">Monto</th><th class="num">%</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of report.byVehicleType">
+          <td>{{ typeLabels[item.vehicleType] }}</td>
+          <td class="num">{{ item.payments }}</td>
+          <td class="num">{{ formatCop(item.amount) }}</td>
+          <td class="num">{{ share(item.amount) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<section class="rpt-card">
+  <h3>Detalle por día</h3>
+  <div class="rpt-scroll">
+    <table class="rpt-table">
+      <thead>
+        <tr>
+          <th>Día</th>
+          <th class="num" *ngFor="let type of vehicleTypes">{{ typeLabels[type] }}</th>
+          <th class="num">Pagos</th>
+          <th class="num">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let day of report.days" [class.rpt-muted]="!day.payments">
+          <td>{{ formatDay(day.date) }}</td>
+          <td class="num" *ngFor="let type of vehicleTypes">{{ formatCop(amountOf(day.byVehicleType, type)) }}</td>
+          <td class="num">{{ day.payments }}</td>
+          <td class="num">{{ formatCop(day.amount) }}</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>Total</td>
+          <td class="num" *ngFor="let type of vehicleTypes">{{ formatCop(amountOf(report.byVehicleType, type)) }}</td>
+          <td class="num">{{ report.total.payments }}</td>
+          <td class="num">{{ formatCop(report.total.amount) }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>

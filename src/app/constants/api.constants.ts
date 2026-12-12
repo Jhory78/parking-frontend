@@ -38,3 +38,10 @@ export const BILLING_ENDPOINTS = {
   receipt:  (paymentId: number) => `${API_BASE}/payments/${paymentId}/receipt`,
   voidPayment: (paymentId: number) => `${API_BASE}/payments/${paymentId}/void`,
 };
+
+/** Reportes (RF-48 a RF-50). Solo ADMIN. */
+export const REPORTS_ENDPOINTS = {
+  income:    `${API_BASE}/reports/income`,
+  vehicles:  `${API_BASE}/reports/vehicles`,
+  occupancy: `${API_BASE}/reports/occupancy`,
+};

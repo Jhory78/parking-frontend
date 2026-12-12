@@ -1,0 +1,74 @@
+<dl class="rpt-stats">
+  <div class="rpt-stat">
+    <dt>Horas pico</dt>
+    <dd>{{ peakHoursText }}</dd>
+    <small>Mayor ocupación promedio, de mayor a menor</small>
+  </div>
+  <div class="rpt-stat">
+    <dt>Día de mayor afluencia</dt>
+    <dd>{{ report.busiestDays.length ? formatDay(report.busiestDays[0]) : '—' }}</dd>
+    <small *ngIf="report.busiestDays.length">{{ entriesOn(report.busiestDays[0]) }} llegadas</small>
+  </div>
+  <div class="rpt-stat">
+    <dt>Día de la semana más concurrido</dt>
+    <dd>{{ report.busiestWeekday ? weekdayLabels[report.busiestWeekday] : '—' }}</dd>
+    <small>Más llegadas en promedio</small>
+  </div>
+  <div class="rpt-stat">
+    <dt>Plazas</dt>
+    <dd>{{ report.totalSpaces }}</dd>
+    <small>Base de los porcentajes</small>
+  </div>
+</dl>
+
+<section class="rpt-card">
+  <app-bar-chart title="Ocupación promedio por hora del día (%)" [bars]="hourlyBars" [formatValue]="formatPercent"></app-bar-chart>
+</section>
+
+<div class="rpt-grid">
+  <section class="rpt-card">
+    <app-bar-chart title="Llegadas promedio por día de la semana" [bars]="weekdayBars" [formatValue]="formatAverage"></app-bar-chart>
+  </section>
+
+  <section class="rpt-card">
+    <h3>Días con más llegadas</h3>
+    <p class="rpt-muted" *ngIf="!report.busiestDays.length">No llegaron vehículos en el período.</p>
+    <table class="rpt-table" *ngIf="report.busiestDays.length">
+      <thead>
+        <tr><th>Día</th><th class="num">Llegadas</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let date of report.busiestDays">
+          <td>{{ formatDay(date) }}</td>
+          <td class="num">{{ entriesOn(date) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<section class="rpt-card">
+  <h3>Detalle por día</h3>
+  <div class="rpt-scroll">
+    <table class="rpt-table">
+      <thead>
+        <tr>
+          <th>Día</th>
+          <th class="num">Llegadas</th>
+          <th class="num">Ocupación promedio</th>
+          <th class="num">Máx. simultáneos</th>
+          <th class="num">Hora pico</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let day of report.days" [class.rpt-muted]="!day.entries && !day.peakVehicles">
+          <td>{{ formatDay(day.date) }}</td>
+          <td class="num">{{ day.entries }}</td>
+          <td class="num">{{ day.averageOccupancy }}%</td>
+          <td class="num">{{ day.peakVehicles }}</td>
+          <td class="num">{{ day.peakHour === null ? '—' : formatHour(day.peakHour) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

@@ -1,0 +1,25 @@
+<figure class="chart">
+  <figcaption class="chart-title">{{ title }}</figcaption>
+  <div class="plot" role="group" [attr.aria-label]="summary">
+    <span class="guide" *ngIf="maxIndex >= 0" aria-hidden="true"></span>
+    <div class="cols">
+      <div
+        class="col"
+        *ngFor="let bar of bars; let i = index"
+        tabindex="0"
+        [attr.aria-label]="bar.tooltip"
+        (mouseenter)="active = i"
+        (mouseleave)="active = null"
+        (focus)="active = i"
+        (blur)="active = null"
+      >
+        <span class="cap" *ngIf="i === maxIndex" aria-hidden="true" [style.bottom]="'calc(' + heightOf(bar) + '% + 4px)'">{{ formatValue(bar.value) }}</span>
+        <div class="bar" [style.height.%]="heightOf(bar)" [class.active]="active === i"></div>
+        <span class="tip" *ngIf="active === i" role="tooltip">{{ bar.tooltip }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="x-axis" aria-hidden="true">
+    <span *ngFor="let bar of bars; let i = index">{{ showLabel(i) ? bar.label : '' }}</span>
+  </div>
+</figure>

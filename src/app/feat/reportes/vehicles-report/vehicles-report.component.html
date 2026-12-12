@@ -1,0 +1,58 @@
+<dl class="rpt-stats">
+  <div class="rpt-stat">
+    <dt>Vehículos atendidos</dt>
+    <dd>{{ report.totalEntries }}</dd>
+    <small>{{ report.uniqueVehicles }} {{ report.uniqueVehicles === 1 ? 'placa distinta' : 'placas distintas' }}</small>
+  </div>
+  <div class="rpt-stat" *ngFor="let item of report.byVehicleType">
+    <dt>{{ typeLabels[item.vehicleType] }}</dt>
+    <dd>{{ item.entries }}</dd>
+    <small>{{ item.percentage }}% · estadía promedio {{ item.averageStayMinutes === null ? '—' : formatMinutes(item.averageStayMinutes) }}</small>
+  </div>
+  <div class="rpt-stat">
+    <dt>Estadía promedio</dt>
+    <dd>{{ report.averageStayMinutes === null ? '—' : formatMinutes(report.averageStayMinutes) }}</dd>
+    <small>{{ report.stillInside }} {{ report.stillInside === 1 ? 'sigue' : 'siguen' }} dentro · {{ report.cancelledEntries }} {{ report.cancelledEntries === 1 ? 'cancelado' : 'cancelados' }}</small>
+  </div>
+</dl>
+
+<section class="rpt-card">
+  <app-bar-chart title="Vehículos atendidos por día" [bars]="dailyBars" [formatValue]="formatCount"></app-bar-chart>
+</section>
+
+<section class="rpt-card">
+  <h3>Detalle ({{ report.entries.length }})</h3>
+  <p class="rpt-muted" *ngIf="!report.entries.length">No se atendieron vehículos en el período.</p>
+  <div class="rpt-scroll" *ngIf="report.entries.length">
+    <table class="rpt-table">
+      <thead>
+        <tr>
+          <th>Placa</th>
+          <th>Tipo</th>
+          <th>Plaza</th>
+          <th>Ingreso</th>
+          <th>Salida</th>
+          <th class="num">Tiempo</th>
+          <th class="num">Cobro</th>
+          <th>Pago</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let entry of report.entries">
+          <td><span class="plate-tag">{{ formatPlate(entry.plate) }}</span></td>
+          <td>{{ singularLabels[entry.vehicleType] }}</td>
+          <td>{{ entry.space }}</td>
+          <td>{{ entry.entryTime | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ entry.exitTime ? (entry.exitTime | date: 'dd/MM/yyyy HH:mm') : 'Dentro' }}</td>
+          <td class="num">{{ formatMinutes(entry.durationMinutes) || '—' }}</td>
+          <td class="num">{{ entry.amountCharged === null ? '—' : formatCop(entry.amountCharged) }}</td>
+          <td>
+            <span class="pay-badge paid" *ngIf="entry.paymentStatus === 'PAID'">Pagado</span>
+            <span class="pay-badge pending" *ngIf="entry.paymentStatus === 'PENDING'">Pendiente</span>
+            <span class="pay-badge muted" *ngIf="entry.paymentStatus === 'NO_CHARGE'">Sin cobro</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

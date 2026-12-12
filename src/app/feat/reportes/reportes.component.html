@@ -1,0 +1,56 @@
+<div class="reportes-page">
+  <header class="page-head">
+    <h2>Reportes</h2>
+    <p class="subtitle">Ingresos, vehículos atendidos y ocupación del período elegido.</p>
+  </header>
+
+  <form class="period" (ngSubmit)="generate()">
+    <div class="field">
+      <label class="form-label" for="report-from">Desde</label>
+      <input id="report-from" type="date" class="form-control" name="from" [(ngModel)]="from" [max]="today"
+             [class.invalid]="!!periodError" />
+    </div>
+    <div class="field">
+      <label class="form-label" for="report-to">Hasta</label>
+      <input id="report-to" type="date" class="form-control" name="to" [(ngModel)]="to"
+             [class.invalid]="!!periodError" />
+    </div>
+    <button type="submit" class="btn btn-primary" [disabled]="!!periodError || loading">
+      <span class="material-symbols-outlined">query_stats</span>
+      Generar
+    </button>
+    <div class="presets" role="group" aria-label="Períodos rápidos">
+      <button type="button" class="btn btn-outlined btn-sm" *ngFor="let preset of presets" (click)="applyPreset(preset.id)">
+        {{ preset.label }}
+      </button>
+    </div>
+    <span class="hint" *ngIf="periodError">{{ periodError }}</span>
+  </form>
+
+  <nav class="tabs" role="tablist" aria-label="Tipo de reporte">
+    <button
+      type="button"
+      role="tab"
+      class="tab"
+      *ngFor="let tab of tabs"
+      [class.active]="tab.kind === active"
+      [attr.aria-selected]="tab.kind === active"
+      (click)="select(tab.kind)"
+    >
+      <span class="material-symbols-outlined">{{ tab.icon }}</span>
+      {{ tab.label }}
+    </button>
+  </nav>
+
+  <p class="alert alert-error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="loading" *ngIf="loading && !current">Generando reporte...</p>
+
+  <div class="report" *ngIf="current as report" [class.stale]="loading" role="tabpanel">
+    <p class="generated">
+      Del {{ report.from }} al {{ report.to }} · generado el {{ report.generatedAt | date: 'dd/MM/yyyy HH:mm' }}
+    </p>
+    <app-income-report *ngIf="active === 'income' && income" [report]="income"></app-income-report>
+    <app-vehicles-report *ngIf="active === 'vehicles' && vehicles" [report]="vehicles"></app-vehicles-report>
+    <app-occupancy-report *ngIf="active === 'occupancy' && occupancy" [report]="occupancy"></app-occupancy-report>
+  </div>
+</div>

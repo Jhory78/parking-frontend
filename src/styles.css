@@ -260,3 +260,51 @@ select.form-control option { background: var(--pk-surface-high); }
   .print-area * { color: #000 !important; background: transparent !important; border-color: #000 !important; }
   .no-print { display: none !important; }
 }
+
+/* ---------- Reportes (RF-48 a RF-50): piezas comunes de las tres vistas ---------- */
+.rpt-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.rpt-stat {
+  display: grid;
+  gap: .25rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--pk-border);
+  border-radius: var(--pk-radius-lg);
+  background: var(--pk-surface);
+}
+.rpt-stat dt { color: var(--pk-ink-muted); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.rpt-stat dd { margin: 0; font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rpt-stat small { color: var(--pk-ink-muted); font-size: .8rem; }
+
+.rpt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
+.rpt-card {
+  min-width: 0;
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--pk-border);
+  border-radius: var(--pk-radius-lg);
+  background: var(--pk-surface);
+}
+.rpt-grid .rpt-card { margin-bottom: 0; }
+.rpt-card h3 { margin-bottom: .85rem; font-size: 1rem; font-weight: 700; }
+
+.rpt-scroll { overflow-x: auto; }
+.rpt-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.rpt-table th {
+  padding: .6rem .75rem;
+  background: var(--pk-surface-soft);
+  color: var(--pk-ink-muted);
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.rpt-table td { padding: .6rem .75rem; border-top: 1px solid var(--pk-border); white-space: nowrap; }
+.rpt-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.rpt-table tfoot td { border-top: 2px solid var(--pk-border); font-weight: 700; }
+.rpt-muted { color: var(--pk-ink-muted); }
+
+@media (max-width: 960px) {
+  .rpt-grid { grid-template-columns: 1fr; }
+}

@@ -46,5 +46,11 @@ export const routes: Routes = [
     data: { roles: ['ADMIN'] },
     loadComponent: () => import('./feat/usuarios/usuarios.component').then(m => m.UsuariosComponent)
   },
+  {
+    path: 'reportes',
+    canActivate: [authGuard, roleGuard],
+    data: { roles: ['ADMIN'] },
+    loadComponent: () => import('./feat/reportes/reportes.component').then(m => m.ReportesComponent)
+  },
   { path: '**', redirectTo: '/dashboard' }
 ];
