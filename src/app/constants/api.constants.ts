@@ -23,6 +23,7 @@ export const ENTRIES_ENDPOINTS = {
   exit:      `${API_BASE}/entries/exit`,
   active:    `${API_BASE}/entries/active`,
   cancel:    (entryId: number) => `${API_BASE}/entries/${entryId}/cancel`,
+  vehicleStatus: (plate: string) => `${API_BASE}/entries/vehicle-status/${encodeURIComponent(plate)}`,
 };
 
 export const BILLING_ENDPOINTS = {

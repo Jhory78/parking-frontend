@@ -1,0 +1,75 @@
+<section class="lookup">
+  <header class="lookup-head">
+    <span class="material-symbols-outlined lookup-icon">travel_explore</span>
+    <h3>Buscar un vehículo</h3>
+  </header>
+
+  <form class="lookup-form" (ngSubmit)="search()">
+    <input
+      class="form-control"
+      type="text"
+      name="plate"
+      [(ngModel)]="plate"
+      placeholder="Placa, p. ej. ABC-123"
+      aria-label="Placa del vehículo"
+      autocomplete="off"
+      autocapitalize="characters"
+    />
+    <button type="submit" class="btn btn-primary" [disabled]="loading || !plate.trim()">
+      <span class="material-symbols-outlined">search</span>
+      {{ loading ? 'Buscando...' : 'Buscar' }}
+    </button>
+    <button type="button" class="btn btn-outlined" *ngIf="result || notFound || error" (click)="clear()">Limpiar</button>
+  </form>
+
+  <p class="alert alert-error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="muted" *ngIf="notFound" role="status">No hay registros de la placa {{ notFound }}.</p>
+
+  <div class="result" *ngIf="result as status" [ngClass]="status.state" role="status">
+    <div class="result-head">
+      <span class="plate-tag">{{ formatPlate(status.plate) }}</span>
+      <span class="state">
+        <span class="material-symbols-outlined">{{ stateIcons[status.state] }}</span>
+        {{ stateLabels[status.state] }}
+      </span>
+      <span class="type">{{ typeLabels[status.entry.vehicleType] }}</span>
+    </div>
+
+    <dl class="facts">
+      <div>
+        <dt>{{ status.state === 'LEFT' ? 'Estuvo en' : 'Plaza' }}</dt>
+        <dd>{{ status.entry.space.code }}</dd>
+      </div>
+      <div>
+        <dt>Ingreso</dt>
+        <dd>{{ status.entry.entryTime | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      </div>
+
+      <ng-container *ngIf="status.state === 'INSIDE'; else closed">
+        <div>
+          <dt>Tiempo dentro</dt>
+          <dd>{{ formatMinutes(status.minutesInside) }}</dd>
+        </div>
+        <div *ngIf="status.estimatedCharge as estimate">
+          <dt>Si sale ahora</dt>
+          <dd>{{ formatCop(estimate.amount) }}</dd>
+        </div>
+      </ng-container>
+
+      <ng-template #closed>
+        <div>
+          <dt>Salida</dt>
+          <dd>{{ status.entry.exitTime | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        </div>
+        <div *ngIf="status.state === 'AWAITING_PAYMENT' && status.entry.charge as charge">
+          <dt>Por pagar</dt>
+          <dd>{{ formatCop(charge.amount) }}</dd>
+        </div>
+        <div *ngIf="status.entry.payment as payment">
+          <dt>Pagado</dt>
+          <dd>{{ paymentMethodLabels[payment.method] }}</dd>
+        </div>
+      </ng-template>
+    </dl>
+  </div>
+</section>

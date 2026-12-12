@@ -10,6 +10,20 @@
              autocomplete="off" autocapitalize="characters" placeholder="ABC-123" />
     </div>
     <div class="field">
+      <label class="form-label" for="history-type">Tipo</label>
+      <select id="history-type" formControlName="vehicleType" class="form-control">
+        <option value="">Todos</option>
+        <option *ngFor="let type of vehicleTypes" [value]="type">{{ singularLabels[type] }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="form-label" for="history-status">Estado</label>
+      <select id="history-status" formControlName="status" class="form-control">
+        <option value="">Todos</option>
+        <option *ngFor="let status of entryStatuses" [value]="status">{{ entryStatusLabels[status] }}</option>
+      </select>
+    </div>
+    <div class="field">
       <label class="form-label" for="history-from">Desde</label>
       <input id="history-from" type="date" formControlName="from" class="form-control"
              [class.invalid]="filters.hasError('dateRange')" />

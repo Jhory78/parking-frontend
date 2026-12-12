@@ -4,7 +4,14 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors } f
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { EntryService } from '../../services/entry.service';
-import { EntryHistoryResponse, EntryResponse, VEHICLE_TYPE_SINGULAR_LABELS } from '../../models/entry.model';
+import {
+  ENTRY_STATUS_LABELS,
+  EntryHistoryResponse,
+  EntryResponse,
+  EntryStatus,
+  VEHICLE_TYPE_SINGULAR_LABELS
+} from '../../models/entry.model';
+import { VehicleType } from '../../models/parking.model';
 import { ChargeDialogComponent } from '../../component/charge-dialog/charge-dialog.component';
 import { ReceiptComponent } from '../../component/receipt/receipt.component';
 import { VoidPaymentDialogComponent } from '../../component/void-payment-dialog/void-payment-dialog.component';
@@ -29,7 +36,7 @@ function startOfLocalDay(date: string, days = 0): string {
 }
 
 /**
- * Historial de ingresos (RF-10), incluidos los vehículos que ya salieron, con el estado de su pago (RF-30).
+ * Historial de ingresos (RF-10) con filtros por placa, tipo, estado y fechas (RF-46), incluidos los vehículos que ya salieron, con el estado de su pago (RF-30).
  * Desde aquí se cobra un pendiente, se ve el comprobante (RF-31) y un administrador anula un pago (RF-32).
  */
 @Component({
@@ -41,6 +48,9 @@ function startOfLocalDay(date: string, days = 0): string {
 })
 export class HistorialComponent implements OnInit {
   readonly singularLabels = VEHICLE_TYPE_SINGULAR_LABELS;
+  readonly vehicleTypes: VehicleType[] = ['CAR', 'MOTORCYCLE'];
+  readonly entryStatuses: EntryStatus[] = ['ACTIVE', 'CLOSED', 'CANCELLED'];
+  readonly entryStatusLabels = ENTRY_STATUS_LABELS;
   readonly formatPlate = formatPlate;
   readonly formatCop = formatCop;
   readonly rateTypeLabels = RATE_TYPE_LABELS;
@@ -54,7 +64,7 @@ export class HistorialComponent implements OnInit {
   voidingEntry: EntryResponse | null = null;
 
   filters = this.fb.nonNullable.group(
-    { plate: '', from: '', to: '' },
+    { plate: '', vehicleType: '' as VehicleType | '', status: '' as EntryStatus | '', from: '', to: '' },
     { validators: dateRangeValidator }
   );
 
@@ -87,7 +97,7 @@ export class HistorialComponent implements OnInit {
   }
 
   load(page: number): void {
-    const { plate, from, to } = this.filters.getRawValue();
+    const { plate, vehicleType, status, from, to } = this.filters.getRawValue();
 
     this.loading = true;
     this.error = '';
@@ -96,6 +106,8 @@ export class HistorialComponent implements OnInit {
     this.request = this.entryService
       .findHistory({
         plate: plate.trim(),
+        vehicleType: vehicleType || undefined,
+        status: status || undefined,
         from: from ? startOfLocalDay(from) : undefined,
         // La API excluye `to`: para incluir el día elegido se pide hasta el inicio del siguiente
         to: to ? startOfLocalDay(to, 1) : undefined,

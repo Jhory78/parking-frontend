@@ -9,7 +9,8 @@ import {
   EntryResponse,
   PlateRecognitionResponse,
   RegisterEntryRequest,
-  RegisterExitRequest
+  RegisterExitRequest,
+  VehicleStatusResponse
 } from '../models/entry.model';
 
 /** Ingresos y salidas por placa (Sprint 3). Disponible para OPERATOR y ADMIN. */
@@ -53,10 +54,17 @@ export class EntryService {
     return this.http.get<EntryResponse[]>(ENTRIES_ENDPOINTS.active);
   }
 
-  /** RF-10: historial de ingresos, incluidos los ya cerrados. */
-  findHistory({ plate, from, to, page, size }: EntryHistoryFilters): Observable<EntryHistoryResponse> {
+  /** RF-47: dónde está ahora el vehículo y desde cuándo. 404 si la placa no tiene registros. */
+  getVehicleStatus(plate: string): Observable<VehicleStatusResponse> {
+    return this.http.get<VehicleStatusResponse>(ENTRIES_ENDPOINTS.vehicleStatus(plate));
+  }
+
+  /** RF-10, RF-46: historial de ingresos, incluidos los ya cerrados. Los filtros se combinan. */
+  findHistory({ plate, vehicleType, status, from, to, page, size }: EntryHistoryFilters): Observable<EntryHistoryResponse> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (plate) params = params.set('plate', plate);
+    if (vehicleType) params = params.set('vehicleType', vehicleType);
+    if (status) params = params.set('status', status);
     if (from) params = params.set('from', from);
     if (to) params = params.set('to', to);
     return this.http.get<EntryHistoryResponse>(ENTRIES_ENDPOINTS.entries, { params });
