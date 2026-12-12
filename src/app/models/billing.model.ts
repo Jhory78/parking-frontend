@@ -46,6 +46,25 @@ export interface TariffResponse {
   upcomingHolidays: { date: string; name: string }[];
 }
 
+/** Tope de cada valor de la tarifa, igual que en el backend. */
+export const MAX_TARIFF_AMOUNT = 1_000_000;
+export const HOLIDAY_NAME_MAX_LENGTH = 100;
+
+/** PUT /rates/{vehicleType} (RF-35, RF-36; también el valor nocturno y festivo de RF-37 y RF-38). */
+export type UpdateVehicleRatesRequest = Omit<VehicleRates, 'vehicleType'>;
+
+/** PUT /rates/night-range (RF-37). "HH:mm"; deben ser distintas. */
+export interface UpdateNightRangeRequest {
+  nightStart: string;
+  nightEnd: string;
+}
+
+/** POST /rates/holidays (RF-38). `date` es "YYYY-MM-DD". */
+export interface HolidayRequest {
+  date: string;
+  name: string;
+}
+
 /** Resumen del cobro en EntryResponse (RF-28, RF-29). */
 export interface ChargeSummary {
   rateType: RateType;

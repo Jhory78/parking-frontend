@@ -7,15 +7,34 @@
     </span>
   </header>
 
+  <p class="muted admin-note" *ngIf="isAdmin && tariff">
+    Los cambios aplican a las salidas desde ahora; los cobros ya calculados no cambian.
+  </p>
+
   <p class="alert alert-error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="alert alert-success" *ngIf="notice" role="status">{{ notice }}</p>
   <p class="loading" *ngIf="loading">Cargando...</p>
 
   <ng-container *ngIf="tariff">
-    <!-- Valor por hora o fracción -->
-    <section class="table-card">
+    <!-- Valor por hora o fracción (RF-35, RF-36) -->
+    <form class="table-card" (ngSubmit)="saveRates()">
       <header class="table-head">
         <h3>Valor por hora o fracción</h3>
+        <div class="head-actions" *ngIf="isAdmin">
+          <button *ngIf="!ratesDraft" type="button" class="btn btn-outlined btn-sm" (click)="startEditRates()">
+            <span class="material-symbols-outlined">edit</span> Editar
+          </button>
+          <ng-container *ngIf="ratesDraft">
+            <button type="button" class="btn btn-outlined btn-sm" (click)="cancelRates()" [disabled]="saving === 'rates'">
+              Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving === 'rates'">
+              {{ saving === 'rates' ? 'Guardando...' : 'Guardar' }}
+            </button>
+          </ng-container>
+        </div>
       </header>
+      <p class="alert alert-error form-alert" *ngIf="formErrors.rates" role="alert">{{ formErrors.rates }}</p>
       <div class="table-scroll">
         <table class="rates-table">
           <thead>
@@ -35,22 +54,37 @@
                 </span>
               </td>
               <td *ngFor="let type of rateTypes" class="right amount" [class.current]="type === tariff.applicableNow">
-                {{ formatCop(rateOf(rates, type)) }}
+                <input
+                  *ngIf="ratesDraft; else rateValue"
+                  class="form-control amount-input"
+                  type="number"
+                  min="0"
+                  [max]="maxAmount"
+                  step="100"
+                  [name]="rates.vehicleType + '-' + type"
+                  [attr.aria-label]="'Tarifa ' + (rateTypeLabels[type] | lowercase) + ' de ' + (vehicleLabels[rates.vehicleType] | lowercase)"
+                  [(ngModel)]="ratesDraft[rates.vehicleType][fieldOf(type)]"
+                />
+                <ng-template #rateValue>{{ formatCop(rateOf(rates, type)) }}</ng-template>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-    </section>
+    </form>
 
     <div class="info-grid">
-      <!-- Reglas -->
-      <section class="panel">
+      <!-- Reglas (RF-37 horario nocturno, RF-39 tarifa mínima) -->
+      <form class="panel" (ngSubmit)="saveRules()">
         <header class="panel-head">
           <span class="material-symbols-outlined panel-icon">rule</span>
           <h3>Cómo se cobra</h3>
+          <button *ngIf="isAdmin && !rulesDraft" type="button" class="btn btn-outlined btn-sm head-actions" (click)="startEditRules()">
+            <span class="material-symbols-outlined">edit</span> Editar
+          </button>
         </header>
-        <dl class="facts">
+
+        <dl class="facts" *ngIf="!rulesDraft; else rulesForm">
           <div>
             <dt>Horario nocturno</dt>
             <dd>{{ formatTime(tariff.nightStart) }} a {{ formatTime(tariff.nightEnd) }}</dd>
@@ -60,15 +94,41 @@
             <dd>{{ formatCop(tariff.minimumCharge) }}</dd>
           </div>
         </dl>
+
+        <ng-template #rulesForm>
+          <div class="facts edit-grid" *ngIf="rulesDraft">
+            <label>
+              <span class="form-label">Nocturno desde</span>
+              <input class="form-control" type="time" name="nightStart" required [(ngModel)]="rulesDraft.nightStart" />
+            </label>
+            <label>
+              <span class="form-label">Hasta</span>
+              <input class="form-control" type="time" name="nightEnd" required [(ngModel)]="rulesDraft.nightEnd" />
+            </label>
+            <label>
+              <span class="form-label">Tarifa mínima</span>
+              <input class="form-control" type="number" min="0" [max]="maxAmount" step="100" name="minimumCharge" [(ngModel)]="rulesDraft.minimumCharge" />
+            </label>
+          </div>
+          <p class="alert alert-error" *ngIf="formErrors.rules" role="alert">{{ formErrors.rules }}</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-outlined btn-sm" (click)="cancelRules()" [disabled]="saving === 'rules'">Cancelar</button>
+            <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving === 'rules'">
+              {{ saving === 'rules' ? 'Guardando...' : 'Guardar' }}
+            </button>
+          </div>
+        </ng-template>
+
         <ul class="rules">
           <li>Cada hora empezada se cobra completa: 2 h 05 min son 3 horas.</li>
           <li>La tarifa se elige por la <strong>hora de salida</strong> y se aplica a toda la estadía.</li>
+          <li>El horario nocturno incluye la hora de inicio y no la de fin; si termina antes de empezar, cruza la medianoche.</li>
           <li>Si coinciden, manda la festiva, luego la nocturna y por último la normal.</li>
           <li>Si el total es menor que la tarifa mínima, se cobra la mínima.</li>
         </ul>
-      </section>
+      </form>
 
-      <!-- Festivos -->
+      <!-- Festivos (RF-38) -->
       <section class="panel">
         <header class="panel-head">
           <span class="material-symbols-outlined panel-icon holiday">celebration</span>
@@ -78,11 +138,45 @@
           <li *ngFor="let holiday of holidays">
             <span class="holiday-date">{{ formatHoliday(holiday.date) }}</span>
             <span class="holiday-name">{{ holiday.name }}</span>
+            <button
+              *ngIf="isAdmin"
+              type="button"
+              class="pk-icon-btn"
+              [disabled]="removingDate !== null"
+              [attr.aria-label]="'Quitar festivo ' + holiday.name"
+              title="Quitar festivo"
+              (click)="removeHoliday(holiday)"
+            >
+              <span class="material-symbols-outlined">{{ removingDate === holiday.date ? 'hourglass_empty' : 'delete' }}</span>
+            </button>
           </li>
         </ul>
         <ng-template #noHolidays>
           <p class="muted">No hay festivos registrados próximamente.</p>
         </ng-template>
+
+        <form *ngIf="isAdmin" class="holiday-form" (ngSubmit)="addHoliday()">
+          <label>
+            <span class="form-label">Fecha</span>
+            <input class="form-control" type="date" name="holidayDate" required [(ngModel)]="holidayDraft.date" />
+          </label>
+          <label>
+            <span class="form-label">Nombre</span>
+            <input
+              class="form-control"
+              type="text"
+              name="holidayName"
+              required
+              [maxlength]="holidayNameMax"
+              placeholder="Ej.: Navidad"
+              [(ngModel)]="holidayDraft.name"
+            />
+          </label>
+          <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving === 'holidays'">
+            <span class="material-symbols-outlined">add</span> Agregar
+          </button>
+        </form>
+        <p class="alert alert-error form-alert-inline" *ngIf="formErrors.holidays" role="alert">{{ formErrors.holidays }}</p>
       </section>
     </div>
   </ng-container>

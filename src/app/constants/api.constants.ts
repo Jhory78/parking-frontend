@@ -27,6 +27,11 @@ export const ENTRIES_ENDPOINTS = {
 
 export const BILLING_ENDPOINTS = {
   rates:    `${API_BASE}/rates`,
+  vehicleRates:  (vehicleType: string) => `${API_BASE}/rates/${vehicleType}`,
+  nightRange:    `${API_BASE}/rates/night-range`,
+  minimumCharge: `${API_BASE}/rates/minimum-charge`,
+  holidays:      `${API_BASE}/rates/holidays`,
+  holiday:       (date: string) => `${API_BASE}/rates/holidays/${date}`,
   payments: `${API_BASE}/payments`,
   payment:  (paymentId: number) => `${API_BASE}/payments/${paymentId}`,
   receipt:  (paymentId: number) => `${API_BASE}/payments/${paymentId}/receipt`,

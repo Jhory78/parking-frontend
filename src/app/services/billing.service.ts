@@ -6,11 +6,18 @@ import {
   PaymentResponse,
   ReasonRequest,
   ReceiptResponse,
+  HolidayRequest,
   RegisterPaymentRequest,
-  TariffResponse
+  TariffResponse,
+  UpdateNightRangeRequest,
+  UpdateVehicleRatesRequest
 } from '../models/billing.model';
+import { VehicleType } from '../models/parking.model';
 
-/** Tarifas, cobro y pagos. Disponible para OPERATOR y ADMIN, salvo anular un pago (solo ADMIN). */
+/**
+ * Tarifas, cobro y pagos. Disponible para OPERATOR y ADMIN, salvo configurar la tarifa y anular un pago (solo ADMIN).
+ * Los métodos que configuran la tarifa devuelven la tarifa completa ya actualizada.
+ */
 @Injectable({ providedIn: 'root' })
 export class BillingService {
   constructor(private http: HttpClient) {}
@@ -18,6 +25,31 @@ export class BillingService {
   /** RF-27: tarifa vigente, la que aplica ahora y los próximos festivos. */
   getTariff(): Observable<TariffResponse> {
     return this.http.get<TariffResponse>(BILLING_ENDPOINTS.rates);
+  }
+
+  /** RF-35, RF-36: valores por hora de un tipo de vehículo (normal, nocturna y festiva). */
+  updateVehicleRates(vehicleType: VehicleType, request: UpdateVehicleRatesRequest): Observable<TariffResponse> {
+    return this.http.put<TariffResponse>(BILLING_ENDPOINTS.vehicleRates(vehicleType), request);
+  }
+
+  /** RF-37: horario nocturno. */
+  updateNightRange(request: UpdateNightRangeRequest): Observable<TariffResponse> {
+    return this.http.put<TariffResponse>(BILLING_ENDPOINTS.nightRange, request);
+  }
+
+  /** RF-39: tarifa mínima. */
+  updateMinimumCharge(minimumCharge: number): Observable<TariffResponse> {
+    return this.http.put<TariffResponse>(BILLING_ENDPOINTS.minimumCharge, { minimumCharge });
+  }
+
+  /** RF-38: agrega un festivo. 409 si la fecha ya es festivo. */
+  addHoliday(request: HolidayRequest): Observable<TariffResponse> {
+    return this.http.post<TariffResponse>(BILLING_ENDPOINTS.holidays, request);
+  }
+
+  /** RF-38: quita un festivo. 404 si la fecha no es festivo. */
+  removeHoliday(date: string): Observable<TariffResponse> {
+    return this.http.delete<TariffResponse>(BILLING_ENDPOINTS.holiday(date));
   }
 
   /**

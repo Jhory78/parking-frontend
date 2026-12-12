@@ -20,6 +20,7 @@ h2 { font-size: 2rem; font-weight: 800; }
 .now-badge.HOLIDAY { color: var(--pk-secondary); background: var(--pk-secondary-soft); }
 
 .alert { margin-bottom: 1rem; }
+.admin-note { margin: -1rem 0 1.25rem; font-size: .85rem; }
 .loading, .muted { color: var(--pk-ink-muted); }
 
 /* ---------- Tabla de tarifas ---------- */
@@ -30,7 +31,7 @@ h2 { font-size: 2rem; font-weight: 800; }
   background: var(--pk-surface);
   overflow: hidden;
 }
-.table-head { padding: 1.25rem 1.5rem; }
+.table-head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.25rem 1.5rem; }
 .table-head h3 { font-size: 1.2rem; font-weight: 700; }
 .table-scroll { overflow-x: auto; }
 .rates-table { width: 100%; min-width: 520px; border-collapse: collapse; }
@@ -55,6 +56,16 @@ h2 { font-size: 2rem; font-weight: 800; }
 .amount { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .type { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; }
 .type .material-symbols-outlined { font-size: 20px; color: var(--pk-primary); }
+
+/* ---------- Edición (solo ADMIN) ---------- */
+.head-actions { display: flex; gap: .5rem; margin-left: auto; }
+.btn .material-symbols-outlined { font-size: 18px; }
+.form-alert { margin: 0 1.5rem 1rem; }
+.form-alert-inline { margin: .75rem 0 0; }
+.amount-input { width: 8.5rem; margin-left: auto; padding: .5rem .75rem; text-align: right; }
+.edit-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.form-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-bottom: 1.1rem; }
+.holiday-form { display: grid; grid-template-columns: 10rem 1fr auto; gap: .6rem; align-items: end; margin-top: 1.1rem; }
 
 /* ---------- Reglas y festivos ---------- */
 .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
@@ -81,6 +92,7 @@ h2 { font-size: 2rem; font-weight: 800; }
 .holidays li {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 1rem;
   padding: .7rem 0;
   border-top: 1px solid var(--pk-border);
@@ -88,7 +100,7 @@ h2 { font-size: 2rem; font-weight: 800; }
 }
 .holidays li:first-child { border-top: 0; padding-top: 0; }
 .holiday-date { color: var(--pk-ink); font-weight: 600; text-transform: capitalize; white-space: nowrap; }
-.holiday-name { color: var(--pk-ink-soft); text-align: right; }
+.holiday-name { flex: 1; color: var(--pk-ink-soft); text-align: right; }
 
 @media (max-width: 960px) {
   .info-grid { grid-template-columns: 1fr; }
@@ -99,4 +111,5 @@ h2 { font-size: 2rem; font-weight: 800; }
   h2 { font-size: 1.6rem; }
   .now-badge { margin-left: 0; }
   .panel { padding: 1.25rem; }
+  .edit-grid, .holiday-form { grid-template-columns: 1fr; }
 }
