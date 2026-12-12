@@ -44,4 +44,6 @@ export const REPORTS_ENDPOINTS = {
   income:    `${API_BASE}/reports/income`,
   vehicles:  `${API_BASE}/reports/vehicles`,
   occupancy: `${API_BASE}/reports/occupancy`,
+  /** RF-51, RF-52: `kind` es income, vehicles u occupancy. */
+  export:    (kind: string) => `${API_BASE}/reports/${kind}/export`,
 };

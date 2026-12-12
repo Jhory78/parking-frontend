@@ -4,9 +4,17 @@ import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subscription } from 'rxjs';
 import { ReportService } from '../../services/report.service';
-import { IncomeReport, MAX_REPORT_DAYS, OccupancyReport, ReportKind, VehiclesReport } from '../../models/report.model';
+import {
+  ExportFormat,
+  IncomeReport,
+  MAX_REPORT_DAYS,
+  OccupancyReport,
+  ReportKind,
+  VehiclesReport
+} from '../../models/report.model';
 import { apiErrorMessage } from '../../utils/api-error.utils';
 import { parseLocalDate, toIsoDate } from '../../utils/date.utils';
+import { blobErrorMessage, fileNameOf, saveBlob } from '../../utils/download.utils';
 import { IncomeReportComponent } from './income-report/income-report.component';
 import { VehiclesReportComponent } from './vehicles-report/vehicles-report.component';
 import { OccupancyReportComponent } from './occupancy-report/occupancy-report.component';
@@ -21,7 +29,10 @@ type Preset = 'today' | 'last7' | 'month' | 'lastMonth';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Reportes del administrador (RF-48 a RF-50): ingresos, vehículos atendidos y ocupación de un período. */
+/**
+ * Reportes del administrador (RF-48 a RF-50): ingresos, vehículos atendidos y ocupación de un período,
+ * con descarga en PDF (RF-51) y Excel (RF-52).
+ */
 @Component({
   selector: 'app-reportes',
   standalone: true,
@@ -55,6 +66,8 @@ export class ReportesComponent implements OnInit {
 
   loading = false;
   error = '';
+  /** Formato que se está descargando. */
+  exporting: ExportFormat | null = null;
 
   private request?: Subscription;
 
@@ -102,6 +115,30 @@ export class ReportesComponent implements OnInit {
     if (!this.current && this.generatedFor) {
       this.load();
     }
+  }
+
+  /** RF-51, RF-52: descarga el reporte de la pestaña activa, con el período con que se generó. */
+  download(format: ExportFormat): void {
+    if (this.exporting || !this.generatedFor) return;
+    const [from, to] = this.generatedFor.split('|');
+    const kind = this.active;
+    this.exporting = format;
+    this.error = '';
+    this.reportService
+      .export(kind, from, to, format)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: response => {
+          this.exporting = null;
+          if (response.body) {
+            saveBlob(response.body, fileNameOf(response, `reporte-${kind}_${from}_${to}.${format}`));
+          }
+        },
+        error: async err => {
+          this.exporting = null;
+          this.error = await blobErrorMessage(err, 'No se pudo descargar el reporte');
+        }
+      });
   }
 
   get current(): IncomeReport | VehiclesReport | OccupancyReport | null {

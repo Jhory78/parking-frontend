@@ -46,9 +46,21 @@
   <p class="loading" *ngIf="loading && !current">Generando reporte...</p>
 
   <div class="report" *ngIf="current as report" [class.stale]="loading" role="tabpanel">
-    <p class="generated">
-      Del {{ report.from }} al {{ report.to }} · generado el {{ report.generatedAt | date: 'dd/MM/yyyy HH:mm' }}
-    </p>
+    <div class="report-bar">
+      <p class="generated">
+        Del {{ report.from }} al {{ report.to }} · generado el {{ report.generatedAt | date: 'dd/MM/yyyy HH:mm' }}
+      </p>
+      <div class="exports" role="group" aria-label="Descargar el reporte">
+        <button type="button" class="btn btn-outlined btn-sm" (click)="download('pdf')" [disabled]="exporting !== null">
+          <span class="material-symbols-outlined">picture_as_pdf</span>
+          {{ exporting === 'pdf' ? 'Descargando...' : 'PDF' }}
+        </button>
+        <button type="button" class="btn btn-outlined btn-sm" (click)="download('xlsx')" [disabled]="exporting !== null">
+          <span class="material-symbols-outlined">table_view</span>
+          {{ exporting === 'xlsx' ? 'Descargando...' : 'Excel' }}
+        </button>
+      </div>
+    </div>
     <app-income-report *ngIf="active === 'income' && income" [report]="income"></app-income-report>
     <app-vehicles-report *ngIf="active === 'vehicles' && vehicles" [report]="vehicles"></app-vehicles-report>
     <app-occupancy-report *ngIf="active === 'occupancy' && occupancy" [report]="occupancy"></app-occupancy-report>

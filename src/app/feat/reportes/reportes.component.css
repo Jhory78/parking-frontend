@@ -41,7 +41,10 @@ h2 { font-size: 2rem; font-weight: 800; }
 
 .alert { margin-bottom: 1rem; }
 .loading, .generated { color: var(--pk-ink-muted); }
-.generated { margin-bottom: 1rem; font-size: .85rem; }
+.generated { font-size: .85rem; }
+.report-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+.exports { display: flex; gap: .5rem; margin-left: auto; }
+.exports .material-symbols-outlined { font-size: 18px; }
 .report { transition: opacity .15s ease; }
 .report.stale { opacity: .55; }
 

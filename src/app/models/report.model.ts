@@ -5,6 +5,9 @@ import { VehicleType } from './parking.model';
 /** Contrato en Parking/docs/API-REPORTES.md. Fechas `YYYY-MM-DD` en la zona del parqueadero. */
 export type ReportKind = 'income' | 'vehicles' | 'occupancy';
 
+/** RF-51 (PDF) y RF-52 (Excel). */
+export type ExportFormat = 'pdf' | 'xlsx';
+
 export type DayOfWeek = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
 
 export const DAY_OF_WEEK_LABELS: Record<DayOfWeek, string> = {
