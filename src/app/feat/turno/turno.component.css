@@ -1,0 +1,37 @@
+.turno-page { padding: 2rem 2rem 3rem; }
+
+.page-head { margin-bottom: 1.5rem; }
+h2 { font-size: 2rem; font-weight: 800; }
+.subtitle { margin-top: .35rem; color: var(--pk-ink-muted); }
+.loading { color: var(--pk-ink-muted); }
+.alert { margin-bottom: 1rem; }
+
+.closed-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-color: var(--pk-success);
+}
+.closed-card h3 { margin-bottom: .35rem; color: var(--pk-success); }
+.actions { display: flex; gap: .5rem; }
+.btn .material-symbols-outlined { font-size: 18px; }
+
+.close-form { display: grid; gap: .9rem; align-content: start; }
+.close-form h3 { margin-bottom: 0; }
+.close-form textarea { resize: vertical; }
+.close-form .alert { margin: 0; }
+.hint-text { margin: 0; font-size: .85rem; }
+
+.difference { margin: -.4rem 0 0; color: var(--pk-secondary); font-size: .88rem; font-weight: 700; }
+.difference.ok { color: var(--pk-success); }
+.negative { color: var(--pk-danger); }
+
+.downloads { display: flex; gap: .25rem; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
+
+@media (max-width: 640px) {
+  .turno-page { padding: 1.5rem 1rem 2.5rem; }
+  h2 { font-size: 1.6rem; }
+}

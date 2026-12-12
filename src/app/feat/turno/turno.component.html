@@ -1,0 +1,204 @@
+<div class="turno-page">
+  <header class="page-head">
+    <h2>Cierre de turno</h2>
+    <p class="subtitle" *ngIf="shift">
+      <ng-container *ngIf="shift.startedAt; else noMovements">
+        Tu turno va desde el {{ shift.startedAt | date: 'dd/MM/yyyy HH:mm' }} hasta ahora.
+      </ng-container>
+      <ng-template #noMovements>No tienes movimientos sin cerrar.</ng-template>
+    </p>
+  </header>
+
+  <p class="alert alert-error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="loading" *ngIf="loading && !shift">Cargando...</p>
+
+  <section class="rpt-card closed-card" *ngIf="justClosed" role="status">
+    <div>
+      <h3>Turno cerrado · N.° {{ justClosed.id }}</h3>
+      <p class="rpt-muted">
+        Total cobrado {{ formatCop(justClosed.totalAmount) }} · efectivo esperado {{ formatCop(justClosed.cashAmount) }}
+        <ng-container *ngIf="justClosed.cashDifference !== null">
+          · diferencia
+          <strong [class.negative]="justClosed.cashDifference < 0">{{ formatCop(justClosed.cashDifference) }}</strong>
+        </ng-container>
+      </p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-outlined btn-sm" (click)="download(justClosed, 'pdf')" [disabled]="!!downloading">
+        <span class="material-symbols-outlined">picture_as_pdf</span> PDF
+      </button>
+      <button type="button" class="btn btn-outlined btn-sm" (click)="download(justClosed, 'xlsx')" [disabled]="!!downloading">
+        <span class="material-symbols-outlined">table_view</span> Excel
+      </button>
+    </div>
+  </section>
+
+  <ng-container *ngIf="shift">
+    <dl class="rpt-stats">
+      <div class="rpt-stat">
+        <dt>Ingresos</dt>
+        <dd>{{ shift.entries }}</dd>
+        <small>{{ shift.cancelledEntries }} {{ shift.cancelledEntries === 1 ? 'cancelado' : 'cancelados' }} aparte</small>
+      </div>
+      <div class="rpt-stat">
+        <dt>Salidas</dt>
+        <dd>{{ shift.exits }}</dd>
+      </div>
+      <div class="rpt-stat">
+        <dt>Total cobrado</dt>
+        <dd>{{ formatCop(shift.totalAmount) }}</dd>
+        <small>{{ shift.paymentCount }} {{ shift.paymentCount === 1 ? 'pago' : 'pagos' }}
+          <ng-container *ngIf="shift.voidedPayments"> · {{ shift.voidedPayments }} anulado(s) no suman</ng-container>
+        </small>
+      </div>
+      <div class="rpt-stat">
+        <dt>Efectivo a entregar</dt>
+        <dd>{{ formatCop(shift.expectedCash) }}</dd>
+      </div>
+    </dl>
+
+    <div class="rpt-grid">
+      <section class="rpt-card">
+        <h3>Cobros por forma de pago</h3>
+        <table class="rpt-table">
+          <thead>
+            <tr><th>Forma de pago</th><th class="num">Pagos</th><th class="num">Monto</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of shift.byPaymentMethod">
+              <td>{{ methodLabels[item.method] }}</td>
+              <td class="num">{{ item.payments }}</td>
+              <td class="num">{{ formatCop(item.amount) }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr><td>Total</td><td class="num">{{ shift.paymentCount }}</td><td class="num">{{ formatCop(shift.totalAmount) }}</td></tr>
+          </tfoot>
+        </table>
+      </section>
+
+      <form class="rpt-card close-form" (ngSubmit)="close()">
+        <h3>Cerrar turno</h3>
+        <label>
+          <span class="form-label">Efectivo contado (opcional)</span>
+          <input class="form-control" type="number" min="0" step="100" name="cashCounted" [(ngModel)]="cashCounted"
+                 placeholder="Lo que hay en caja" [disabled]="isEmpty" />
+        </label>
+        <p class="difference" *ngIf="difference !== null" [class.negative]="difference < 0" [class.ok]="difference === 0">
+          {{ difference === 0 ? 'Cuadra con lo esperado' : (difference < 0 ? 'Faltante: ' : 'Sobrante: ') + formatCop(difference < 0 ? -difference : difference) }}
+        </p>
+        <label>
+          <span class="form-label">Observaciones (opcional)</span>
+          <textarea class="form-control" name="notes" rows="3" [maxlength]="notesMax" [(ngModel)]="notes"
+                    placeholder="Novedades para la administración" [disabled]="isEmpty"></textarea>
+        </label>
+        <p class="alert alert-error" *ngIf="closeError" role="alert">{{ closeError }}</p>
+        <button type="submit" class="btn btn-primary" [disabled]="isEmpty || closing">
+          <span class="material-symbols-outlined">assignment_turned_in</span>
+          {{ closing ? 'Cerrando...' : 'Cerrar turno' }}
+        </button>
+        <p class="rpt-muted hint-text" *ngIf="isEmpty">No hay movimientos para cerrar.</p>
+      </form>
+    </div>
+
+    <section class="rpt-card" *ngIf="shift.movements.length">
+      <h3>Movimientos ({{ shift.movements.length }})</h3>
+      <div class="rpt-scroll">
+        <table class="rpt-table">
+          <thead>
+            <tr><th>Hora</th><th>Movimiento</th><th>Placa</th><th>Tipo</th><th>Plaza</th><th class="num">Cobro</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let movement of shift.movements" [class.rpt-muted]="movement.cancelled">
+              <td>{{ movement.at | date: 'dd/MM HH:mm' }}</td>
+              <td>{{ movement.type === 'ENTRY' ? (movement.cancelled ? 'Ingreso (cancelado)' : 'Ingreso') : 'Salida' }}</td>
+              <td><span class="plate-tag">{{ formatPlate(movement.plate) }}</span></td>
+              <td>{{ typeLabels[movement.vehicleType] }}</td>
+              <td>{{ movement.space }}</td>
+              <td class="num">{{ movement.amountCharged === null ? '—' : formatCop(movement.amountCharged) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rpt-card" *ngIf="shift.payments.length">
+      <h3>Pagos ({{ shift.payments.length }})</h3>
+      <div class="rpt-scroll">
+        <table class="rpt-table">
+          <thead>
+            <tr><th>Hora</th><th>Placa</th><th>Forma de pago</th><th class="num">Monto</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let payment of shift.payments">
+              <td>{{ payment.paidAt | date: 'dd/MM HH:mm' }}</td>
+              <td><span class="plate-tag">{{ formatPlate(payment.plate) }}</span></td>
+              <td>{{ methodLabels[payment.method] }}</td>
+              <td class="num">{{ formatCop(payment.amount) }}</td>
+              <td>
+                <span class="pay-badge voided" *ngIf="payment.voided">Anulado</span>
+                <span class="pay-badge paid" *ngIf="!payment.voided">Válido</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <section class="rpt-card">
+    <h3>{{ isAdmin ? 'Cierres entregados' : 'Mis cierres' }}</h3>
+    <p class="alert alert-error" *ngIf="closuresError" role="alert">{{ closuresError }}</p>
+    <p class="rpt-muted" *ngIf="closures && !closures.content.length">Todavía no hay cierres.</p>
+    <div class="rpt-scroll" *ngIf="closures?.content?.length">
+      <table class="rpt-table">
+        <thead>
+          <tr>
+            <th>N.°</th>
+            <th>Cierre</th>
+            <th *ngIf="isAdmin">Operario</th>
+            <th>Desde</th>
+            <th class="num">Ingresos</th>
+            <th class="num">Salidas</th>
+            <th class="num">Total</th>
+            <th class="num">Efectivo esperado</th>
+            <th class="num">Contado</th>
+            <th class="num">Diferencia</th>
+            <th>Descargar</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let closure of closures!.content">
+            <td>{{ closure.id }}</td>
+            <td>{{ closure.closedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td *ngIf="isAdmin">{{ closure.operator.name }}</td>
+            <td>{{ closure.startedAt | date: 'dd/MM HH:mm' }}</td>
+            <td class="num">{{ closure.entries }}</td>
+            <td class="num">{{ closure.exits }}</td>
+            <td class="num">{{ formatCop(closure.totalAmount) }}</td>
+            <td class="num">{{ formatCop(closure.cashAmount) }}</td>
+            <td class="num">{{ closure.cashCounted === null ? '—' : formatCop(closure.cashCounted) }}</td>
+            <td class="num" [class.negative]="(closure.cashDifference ?? 0) < 0">
+              {{ closure.cashDifference === null ? '—' : formatCop(closure.cashDifference) }}
+            </td>
+            <td class="downloads">
+              <button type="button" class="pk-icon-btn" title="Descargar PDF" [attr.aria-label]="'Descargar el cierre ' + closure.id + ' en PDF'"
+                      (click)="download(closure, 'pdf')" [disabled]="!!downloading">
+                <span class="material-symbols-outlined">{{ isDownloading(closure, 'pdf') ? 'hourglass_empty' : 'picture_as_pdf' }}</span>
+              </button>
+              <button type="button" class="pk-icon-btn" title="Descargar Excel" [attr.aria-label]="'Descargar el cierre ' + closure.id + ' en Excel'"
+                      (click)="download(closure, 'xlsx')" [disabled]="!!downloading">
+                <span class="material-symbols-outlined">{{ isDownloading(closure, 'xlsx') ? 'hourglass_empty' : 'table_view' }}</span>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager" *ngIf="closures && closures.totalPages > 1">
+      <button type="button" class="btn btn-outlined btn-sm" [disabled]="closures.page === 0" (click)="loadClosures(closures.page - 1)">Anterior</button>
+      <span class="rpt-muted">Página {{ closures.page + 1 }} de {{ closures.totalPages }}</span>
+      <button type="button" class="btn btn-outlined btn-sm" [disabled]="closures.page + 1 >= closures.totalPages" (click)="loadClosures(closures.page + 1)">Siguiente</button>
+    </div>
+  </section>
+</div>

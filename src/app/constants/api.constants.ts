@@ -47,3 +47,12 @@ export const REPORTS_ENDPOINTS = {
   /** RF-51, RF-52: `kind` es income, vehicles u occupancy. */
   export:    (kind: string) => `${API_BASE}/reports/${kind}/export`,
 };
+
+/** Cierre de turno (RF-53). Cada usuario cierra el suyo; un ADMIN ve todos los cierres. */
+export const SHIFTS_ENDPOINTS = {
+  current:  `${API_BASE}/shifts/current`,
+  close:    `${API_BASE}/shifts/current/close`,
+  closures: `${API_BASE}/shifts/closures`,
+  closure:  (closureId: number) => `${API_BASE}/shifts/closures/${closureId}`,
+  export:   (closureId: number) => `${API_BASE}/shifts/closures/${closureId}/export`,
+};

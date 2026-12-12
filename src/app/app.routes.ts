@@ -47,6 +47,11 @@ export const routes: Routes = [
     loadComponent: () => import('./feat/usuarios/usuarios.component').then(m => m.UsuariosComponent)
   },
   {
+    path: 'turno',
+    canActivate: [authGuard],
+    loadComponent: () => import('./feat/turno/turno.component').then(m => m.TurnoComponent)
+  },
+  {
     path: 'reportes',
     canActivate: [authGuard, roleGuard],
     data: { roles: ['ADMIN'] },

@@ -21,6 +21,7 @@ export class SidebarComponent {
     { path: '/historial', label: 'Historial',       icon: 'history',         adminOnly: false },
     { path: '/tarifas',   label: 'Tarifas',         icon: 'payments',        adminOnly: false },
     { path: '/parking',   label: 'Estacionamiento', icon: 'local_parking',   adminOnly: false },
+    { path: '/turno',     label: 'Cierre de turno', icon: 'assignment_turned_in', adminOnly: false },
     { path: '/reportes',  label: 'Reportes',        icon: 'monitoring',      adminOnly: true },
     { path: '/usuarios',  label: 'Operarios',       icon: 'badge',           adminOnly: true },
   ];
