@@ -88,3 +88,17 @@
   cursor: pointer;
 }
 .link + .link { margin-left: .75rem; }
+
+/* RF-56: plazo para salir después de pagar */
+.deadline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  color: var(--pk-ink-muted);
+}
+
+.deadline .material-symbols-outlined {
+  font-size: 18px;
+}

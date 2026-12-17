@@ -34,10 +34,20 @@ export class EntryService {
     return this.http.post<EntryResponse>(ENTRIES_ENDPOINTS.entries, request);
   }
 
-  /** Cierra el ingreso activo de la placa y calcula el cobro. La plaza se libera al pagar (RF-34). */
+  /**
+   * RF-56: cierra el ingreso activo de la placa, libera su plaza y abre la barrera de salida. Responde 409 si
+   * debe algo: la estadía o el tiempo adicional si pasaron más de 15 minutos desde el pago.
+   */
   registerExit(plate: string): Observable<EntryResponse> {
     const body: RegisterExitRequest = { plate };
     return this.http.post<EntryResponse>(ENTRIES_ENDPOINTS.exit, body);
+  }
+
+  /** RF-23, RF-24, RF-56: la cámara de salida lee la placa y registra la salida. 409 si debe algo. */
+  registerExitByCamera(image: Blob, fileName = 'placa.jpg'): Observable<EntryResponse> {
+    const form = new FormData();
+    form.append('image', image, fileName);
+    return this.http.post<EntryResponse>(ENTRIES_ENDPOINTS.exitCamera, form);
   }
 
   /**

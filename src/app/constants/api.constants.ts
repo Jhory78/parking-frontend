@@ -21,6 +21,7 @@ export const ENTRIES_ENDPOINTS = {
   entries:   `${API_BASE}/entries`,
   recognize: `${API_BASE}/entries/recognize`,
   exit:      `${API_BASE}/entries/exit`,
+  exitCamera: `${API_BASE}/entries/exit/camera`,
   active:    `${API_BASE}/entries/active`,
   cancel:    (entryId: number) => `${API_BASE}/entries/${entryId}/cancel`,
   vehicleStatus: (plate: string) => `${API_BASE}/entries/vehicle-status/${encodeURIComponent(plate)}`,

@@ -1,4 +1,4 @@
-import { ChargeSummary, EntryPayment, PaymentStatus } from './billing.model';
+import { AmountDue, EntryPayment, ChargeSummary, PaymentStatus } from './billing.model';
 import { VehicleType } from './parking.model';
 
 /** CANCELLED: registrado por error (p. ej. placa mal leída); sin cobro y con la plaza liberada. */
@@ -11,11 +11,15 @@ export const ENTRY_STATUS_LABELS: Record<EntryStatus, string> = {
   CANCELLED: 'Cancelado'
 };
 
-/** RF-47: INSIDE parqueado; AWAITING_PAYMENT salió sin pagar y aún ocupa la plaza; LEFT ya se fue. */
-export type VehicleState = 'INSIDE' | 'AWAITING_PAYMENT' | 'LEFT';
+/**
+ * RF-47 y RF-56: INSIDE parqueado y debe pagar antes de salir; READY_TO_LEAVE ya pagó y puede salir hasta
+ * `exitDeadline`; AWAITING_PAYMENT salió sin pagar antes de RF-56 y aún ocupa la plaza; LEFT ya se fue.
+ */
+export type VehicleState = 'INSIDE' | 'READY_TO_LEAVE' | 'AWAITING_PAYMENT' | 'LEFT';
 
 export const VEHICLE_STATE_LABELS: Record<VehicleState, string> = {
   INSIDE: 'Dentro del parqueadero',
+  READY_TO_LEAVE: 'Pagó, puede salir',
   AWAITING_PAYMENT: 'Salió, pendiente de pago',
   LEFT: 'Ya salió'
 };
@@ -47,7 +51,7 @@ export interface RegisterEntryRequest {
   vehicleType?: VehicleType;
 }
 
-/** POST /entries/exit */
+/** POST /entries/exit (RF-56: 409 si debe algo). Con cámara: POST /entries/exit/camera, multipart "image". */
 export interface RegisterExitRequest {
   plate: string;
 }
@@ -66,12 +70,17 @@ export interface EntryResponse {
   status: EntryStatus;
   /** null en los ingresos anteriores a que se guardara el operario. */
   registeredBy: { id: number; name: string } | null;
-  /** Cobro calculado en la salida; null mientras está dentro, si se canceló y en ingresos cerrados antes del Sprint 4. */
+  /**
+   * RF-56: cobro de la estadía, fijado al pagarla. null mientras no ha pagado, si se canceló y en ingresos
+   * cerrados antes del Sprint 4. No incluye el tiempo adicional.
+   */
   charge: ChargeSummary | null;
-  /** Siempre NO_CHARGE en ingresos activos y PENDING justo después de la salida. */
+  /** NO_CHARGE mientras no ha pagado la estadía; PENDING solo si salió sin pagar (antes de RF-56) o se anuló. */
   paymentStatus: PaymentStatus;
-  /** Solo cuando paymentStatus es PAID. Un pago anulado no aparece: el ingreso vuelve a PENDING. */
+  /** El último pago válido (la estadía o un tiempo adicional). Un pago anulado no aparece. */
   payment: EntryPayment | null;
+  /** Suma de los pagos válidos: estadía más tiempo adicional. */
+  amountPaid: number;
 }
 
 /** Filtros de GET /entries (RF-10). */
@@ -97,10 +106,14 @@ export interface VehicleStatusResponse {
   state: VehicleState;
   /** ISO-8601 UTC: cuándo se consultó. */
   checkedAt: string;
-  /** Solo con INSIDE. */
+  /** Mientras está dentro (INSIDE o READY_TO_LEAVE). */
   minutesInside: number | null;
-  /** Lo que pagaría si saliera ahora; solo con INSIDE. */
-  estimatedCharge: ChargeSummary | null;
+  /** Lo que debe pagar ahora para poder salir; null si no debe nada. */
+  amountDue: AmountDue | null;
+  /** Suma de los pagos válidos del ingreso. */
+  amountPaid: number;
+  /** Solo con READY_TO_LEAVE: hasta cuándo puede salir sin pagar tiempo adicional (ISO-8601 UTC). */
+  exitDeadline: string | null;
   /** `entry.space` es la ubicación y `entry.entryTime` la hora de ingreso. */
   entry: EntryResponse;
 }

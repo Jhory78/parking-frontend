@@ -2,6 +2,7 @@ import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, Outp
 import { CommonModule } from '@angular/common';
 import { BillingService } from '../../services/billing.service';
 import {
+  PAYMENT_KIND_LABELS,
   PAYMENT_METHOD_LABELS,
   RATE_TYPE_LABELS,
   ReceiptResponse
@@ -33,6 +34,7 @@ export class ReceiptComponent implements OnInit, AfterViewInit {
   readonly formatPlate = formatPlate;
   readonly formatMinutes = formatMinutes;
   readonly methodLabels = PAYMENT_METHOD_LABELS;
+  readonly kindLabels = PAYMENT_KIND_LABELS;
   readonly rateTypeLabels = RATE_TYPE_LABELS;
   readonly vehicleTypeLabels = VEHICLE_TYPE_SINGULAR_LABELS;
 

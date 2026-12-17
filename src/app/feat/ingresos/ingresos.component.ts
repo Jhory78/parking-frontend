@@ -8,7 +8,12 @@ import { OccupancyStreamService } from '../../core/spaces/occupancy-stream.servi
 import { ConfirmDialogService } from '../../core/feedback/confirm-dialog.service';
 import { ExitChargeComponent } from '../../component/exit-charge/exit-charge.component';
 import { EntryService } from '../../services/entry.service';
-import { EntryResponse, PlateRecognitionResponse, VEHICLE_TYPE_SINGULAR_LABELS } from '../../models/entry.model';
+import {
+  EntryResponse,
+  PlateRecognitionResponse,
+  VEHICLE_TYPE_SINGULAR_LABELS,
+  VehicleStatusResponse
+} from '../../models/entry.model';
 import { VEHICLE_TYPE_LABELS, VehicleType } from '../../models/parking.model';
 import { apiErrorMessage, apiFieldErrors } from '../../utils/api-error.utils';
 import { preparePlateImage } from '../../utils/image.utils';
@@ -27,7 +32,10 @@ function plateValidator(control: AbstractControl): ValidationErrors | null {
 }
 
 /**
- * Ingreso de vehículos por placa (RF-01..11), salida y cobro (RF-28..30).
+ * Ingreso de vehículos por placa (RF-01..11), cobro (RF-28..30) y salida (RF-23, RF-24).
+ * <p>
+ * RF-56: el vehículo paga antes de salir y tiene 15 minutos para hacerlo; la salida libera la plaza y abre la
+ * barrera.
  * <p>
  * RF-01: una lectura confiable registra el ingreso sin intervención del operario.
  * Si la lectura es dudosa, el operario la confirma o corrige antes de registrarla,
@@ -46,6 +54,7 @@ export class IngresosComponent implements OnInit, OnDestroy {
   readonly singularLabels = VEHICLE_TYPE_SINGULAR_LABELS;
   readonly formatPlate = formatPlate;
   readonly formatMinutes = formatMinutes;
+  readonly formatCop = formatCop;
 
   // ── Ingreso ───────────────────────────────────────────────────
   step: EntryStep = 'capture';
@@ -75,9 +84,13 @@ export class IngresosComponent implements OnInit, OnDestroy {
   });
   exitingPlate: string | null = null;
   exitError = '';
+  /** Aviso informativo de la salida (p. ej. la cámara leyó una placa que debe pagar). */
+  exitNotice = '';
   lastExit: EntryResponse | null = null;
-  /** El cobro de `lastExit` ya se registró como pagado (RF-30). */
-  lastExitPaid = false;
+  /** RF-56: vehículo que debe pagar antes de salir. */
+  checkout: VehicleStatusResponse | null = null;
+  /** El cobro de `checkout` ya se registró: puede salir. */
+  checkoutPaid = false;
 
   // ── Vehículos dentro ──────────────────────────────────────────
   readonly activeEntries = signal<EntryResponse[]>([]);
@@ -383,77 +396,159 @@ export class IngresosComponent implements OnInit, OnDestroy {
 
   // ── Salida ────────────────────────────────────────────────────
 
-  async submitExit(): Promise<void> {
+  submitExit(): void {
     if (this.exitForm.invalid) {
       this.exitForm.markAllAsTouched();
       return;
     }
-    const plate = normalizePlate(this.exitForm.controls.plate.value);
-    // Solo se pregunta si hay un cobro sin pagar que dejaría de verse
-    if (this.unpaidChargeWarning && !(await this.confirmExit(`¿Registrar la salida de ${formatPlate(plate)}?`))) {
-      return;
-    }
-    this.registerExit(plate);
+    this.startExit(normalizePlate(this.exitForm.controls.plate.value));
   }
 
-  /** Salida desde la lista de vehículos dentro o desde el aviso "ya está dentro". */
-  async exitFromList(entry: EntryResponse): Promise<void> {
-    if (!(await this.confirmExit(`¿Registrar la salida de ${formatPlate(entry.plate)} de la plaza ${entry.space.code}?`))) {
-      return;
-    }
-    this.registerExit(entry.plate);
+  /** Salida desde la lista de vehículos dentro. */
+  exitFromList(entry: EntryResponse): void {
+    this.startExit(entry.plate);
   }
 
-  async exitRecognizedVehicle(plate: string): Promise<void> {
-    if (!(await this.confirmExit(`¿Registrar la salida de ${formatPlate(plate)}?`))) {
-      return;
-    }
+  /** Salida desde el aviso "ya está dentro" del registro de ingreso. */
+  exitRecognizedVehicle(plate: string): void {
     this.cancelEntry();
-    this.registerExit(plate);
+    this.startExit(plate);
   }
 
-  private confirmExit(message: string): Promise<boolean> {
-    const warning = this.unpaidChargeWarning;
-    return this.confirmDialog.confirm({
-      title: 'Registrar salida',
-      message: warning ? `${warning} ${message}` : message,
-      confirmText: 'Registrar salida',
-      icon: 'logout'
+  /**
+   * RF-56: consulta lo que debe el vehículo. Si debe algo se muestra el cobro y la salida se registra después del
+   * pago; si ya pagó y está dentro de los 15 minutos, sale de una vez.
+   */
+  private startExit(plate: string): void {
+    if (this.checkout && !this.checkoutPaid && this.checkout.plate !== plate) {
+      this.exitError = `Termina primero el cobro de ${formatPlate(this.checkout.plate)} o cancélalo.`;
+      return;
+    }
+    this.exitingPlate = plate;
+    this.exitError = '';
+    this.exitNotice = '';
+    this.lastExit = null;
+
+    this.entryService.getVehicleStatus(plate).subscribe({
+      next: status => {
+        this.exitingPlate = null;
+        if (status.state !== 'INSIDE' && status.state !== 'READY_TO_LEAVE') {
+          this.exitError = `${formatPlate(status.plate)} no está dentro del parqueadero.`;
+        } else if (status.amountDue) {
+          this.checkout = status;
+          this.checkoutPaid = false;
+        } else {
+          this.confirmAndExit(status.plate, status.entry.space.code);
+        }
+      },
+      error: err => {
+        this.exitingPlate = null;
+        this.exitError = apiFieldErrors(err)['plate'] ?? apiErrorMessage(err, 'No se pudo consultar el vehículo');
+      }
     });
   }
 
-  /** El resumen de la última salida se reemplaza con la siguiente: avisa si su cobro no se pagó. */
-  private get unpaidChargeWarning(): string {
-    const charge = this.lastExit?.charge;
-    if (!this.lastExit || !charge || this.lastExitPaid) return '';
-    return `El cobro de ${formatPlate(this.lastExit.plate)} (${formatCop(charge.amount)}) aún no está registrado como pagado `
-      + `y la plaza ${this.lastExit.space.code} seguirá ocupada hasta que se pague (se puede cobrar desde el historial).`;
+  /** RF-56: el vehículo pagó en el panel de cobro y sale. */
+  exitAfterPayment(): void {
+    if (this.checkout && this.checkoutPaid) {
+      this.registerExit(this.checkout.plate);
+    }
+  }
+
+  /** Descarta el cobro en curso: el vehículo sigue dentro. */
+  cancelCheckout(): void {
+    this.checkout = null;
+    this.checkoutPaid = false;
+  }
+
+  private async confirmAndExit(plate: string, spaceCode: string): Promise<void> {
+    const accepted = await this.confirmDialog.confirm({
+      title: 'Registrar salida',
+      message: `${formatPlate(plate)} ya pagó. ¿Registrar su salida de la plaza ${spaceCode} y abrir la barrera?`,
+      confirmText: 'Registrar salida',
+      icon: 'logout'
+    });
+    if (accepted) {
+      this.registerExit(plate);
+    }
   }
 
   private registerExit(plate: string): void {
     this.exitingPlate = plate;
     this.exitError = '';
-    this.lastExit = null;
-    this.lastExitPaid = false;
+    this.handleExit(this.entryService.registerExit(plate));
+  }
 
-    this.entryService.registerExit(plate).subscribe({
-      next: entry => {
+  /**
+   * RF-23, RF-24: la cámara de salida lee la placa. Si debe algo (409), se busca la placa y se muestra su cobro.
+   */
+  async onExitPhotoSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.exitError = '';
+    this.exitNotice = '';
+    this.lastExit = null;
+    let image: Blob;
+    try {
+      image = await preparePlateImage(file);
+    } catch (error) {
+      this.exitError = (error as Error).message;
+      return;
+    }
+
+    this.exitingPlate = 'camera';
+    this.entryService.registerExitByCamera(image, file.name).subscribe({
+      next: entry => this.exitDone(entry),
+      error: (err: HttpErrorResponse) => {
         this.exitingPlate = null;
-        this.lastExit = entry;
-        this.exitForm.reset({ plate: '' });
-        this.activeEntries.update(entries => entries.filter(active => active.id !== entry.id));
-      },
+        if (err.status === 409) {
+          this.exitNotice = apiErrorMessage(err, 'El vehículo debe pagar antes de salir');
+          this.chargeRecognizedPlate(image, file.name);
+          return;
+        }
+        // 404: la placa leída no está dentro; 422: no se pudo leer
+        this.exitError = apiFieldErrors(err)['image']
+          ?? apiErrorMessage(err, 'No se pudo registrar la salida con la cámara')
+          + ' Escribe la placa a mano.';
+      }
+    });
+  }
+
+  private chargeRecognizedPlate(image: Blob, fileName: string): void {
+    this.entryService.recognize(image, fileName).subscribe({
+      next: recognition => this.startExit(recognition.plate),
+      error: () => (this.exitError = 'Escribe la placa a mano para cobrar.')
+    });
+  }
+
+  private handleExit(request: ReturnType<EntryService['registerExit']>): void {
+    request.subscribe({
+      next: entry => this.exitDone(entry),
       error: err => {
         this.exitingPlate = null;
+        // 409: pasaron más de 15 minutos desde el pago; se vuelve a consultar lo que debe
+        if (err.status === 409 && this.checkout) {
+          this.exitNotice = apiErrorMessage(err, 'El vehículo debe pagar antes de salir');
+          const plate = this.checkout.plate;
+          this.cancelCheckout();
+          this.startExit(plate);
+          return;
+        }
         this.exitError = apiFieldErrors(err)['plate'] ?? apiErrorMessage(err, 'No se pudo registrar la salida');
       }
     });
   }
 
-  /** Cierra el resumen de una salida ya cobrada. */
-  dismissExit(): void {
-    this.lastExit = null;
-    this.lastExitPaid = false;
+  private exitDone(entry: EntryResponse): void {
+    this.exitingPlate = null;
+    this.exitNotice = '';
+    this.lastExit = entry;
+    this.cancelCheckout();
+    this.exitForm.reset({ plate: '' });
+    this.activeEntries.update(entries => entries.filter(active => active.id !== entry.id));
   }
 
   // ── Vehículos dentro ──────────────────────────────────────────

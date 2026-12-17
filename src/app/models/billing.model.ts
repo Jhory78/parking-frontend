@@ -5,6 +5,16 @@ export type RateType = 'STANDARD' | 'NIGHT' | 'HOLIDAY';
 export type PaymentMethod = 'CASH' | 'CARD' | 'TRANSFER';
 /** NO_CHARGE: sin cobro (dentro o salida anterior a las tarifas). PENDING: falta pagar. PAID: pagado. */
 export type PaymentStatus = 'NO_CHARGE' | 'PENDING' | 'PAID';
+/** RF-56: STAY la estadía hasta el pago; EXTRA el tiempo que se quedó después de los 15 minutos de gracia. */
+export type PaymentKind = 'STAY' | 'EXTRA';
+
+/** RF-56: minutos para salir después de pagar, igual que en el backend. */
+export const EXIT_GRACE_MINUTES = 15;
+
+export const PAYMENT_KIND_LABELS: Record<PaymentKind, string> = {
+  STAY: 'Estadía',
+  EXTRA: 'Tiempo adicional'
+};
 
 export const RATE_TYPE_LABELS: Record<RateType, string> = {
   STANDARD: 'Normal',
@@ -77,16 +87,27 @@ export interface ChargeSummary {
   amount: number;
 }
 
-/** `payment` en EntryResponse. El monto pagado es siempre `charge.amount`. */
+/** RF-56: lo que debe pagar un vehículo para poder salir. */
+export interface AmountDue {
+  kind: PaymentKind;
+  /** ISO-8601 UTC: periodo que cubre el pago. */
+  chargedFrom: string;
+  chargedUntil: string;
+  charge: ChargeSummary;
+}
+
+/** `payment` en EntryResponse: el último pago válido del ingreso. */
 export interface EntryPayment {
   id: number;
+  kind: PaymentKind;
+  amount: number;
   method: PaymentMethod;
   /** ISO-8601 UTC */
   paidAt: string;
   registeredBy: { id: number; name: string };
 }
 
-/** POST /payments (RF-30). El monto no se envía: es el calculado en la salida. */
+/** POST /payments (RF-30, RF-56). El monto no se envía: el backend cobra lo que se debe en ese momento. */
 export interface RegisterPaymentRequest {
   entryId: number;
   method: PaymentMethod;
@@ -96,10 +117,16 @@ export interface PaymentResponse {
   id: number;
   entryId: number;
   plate: string;
+  kind: PaymentKind;
+  /** ISO-8601 UTC: periodo cobrado. */
+  chargedFrom: string;
+  chargedUntil: string;
   amount: number;
   method: PaymentMethod;
   /** ISO-8601 UTC */
   paidAt: string;
+  /** RF-56: hasta cuándo puede salir; null si se anuló o el vehículo ya salió. */
+  exitDeadline: string | null;
   registeredBy: { id: number; name: string };
   /** RF-32: un pago anulado ya no cuenta y el ingreso vuelve a quedar pendiente. */
   voided: boolean;
@@ -120,8 +147,13 @@ export interface ReceiptResponse {
   space: string;
   /** ISO-8601 UTC */
   entryTime: string;
-  exitTime: string;
-  durationMinutes: number;
+  /** RF-56: null si el vehículo seguía dentro al consultar el comprobante. */
+  exitTime: string | null;
+  durationMinutes: number | null;
+  kind: PaymentKind;
+  /** ISO-8601 UTC: periodo cobrado. */
+  chargedFrom: string;
+  chargedUntil: string;
   charge: ChargeSummary;
   method: PaymentMethod;
   paidAt: string;

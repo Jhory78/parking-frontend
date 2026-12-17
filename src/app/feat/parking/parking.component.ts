@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OccupancyStreamService } from '../../core/spaces/occupancy-stream.service';
 import { ConfirmDialogService } from '../../core/feedback/confirm-dialog.service';
 import { ChargeDialogComponent } from '../../component/charge-dialog/charge-dialog.component';
-import { EntryResponse } from '../../models/entry.model';
+import { EntryResponse, VehicleStatusResponse } from '../../models/entry.model';
 import { EntryService } from '../../services/entry.service';
 import { SpaceService } from '../../services/space.service';
 import {
@@ -72,6 +72,8 @@ export class ParkingComponent implements OnInit {
   updatingSpaceId: number | null = null;
   /** Ingreso de una plaza "por pagar" que se está cobrando (RF-34). */
   chargingEntry: EntryResponse | null = null;
+  /** RF-56: vehículo que debe pagar antes de salir de su plaza. */
+  checkout: { status: VehicleStatusResponse; space: SpaceResponse } | null = null;
   error = '';
 
   readonly formatPlate = formatPlate;
@@ -155,23 +157,53 @@ export class ParkingComponent implements OnInit {
 
   /**
    * Plaza con vehículo registrado por placa: se libera con su salida, no con el
-   * PATCH manual (el backend respondería 409).
+   * PATCH manual (el backend respondería 409). RF-56: si debe algo, primero se cobra.
    */
-  async registerExit(space: SpaceResponse): Promise<void> {
+  registerExit(space: SpaceResponse): void {
     const plate = space.currentPlate;
     if (!plate) {
       return;
     }
+    this.error = '';
+    this.updatingSpaceId = space.id;
+    this.entryService.getVehicleStatus(plate).subscribe({
+      next: status => {
+        this.updatingSpaceId = null;
+        if (status.amountDue) {
+          this.checkout = { status, space };
+        } else {
+          this.confirmAndExit(space, plate);
+        }
+      },
+      error: err => {
+        this.updatingSpaceId = null;
+        this.error = apiErrorMessage(err, 'No se pudo consultar el vehículo');
+      }
+    });
+  }
+
+  /** RF-56: el vehículo ya pagó en el diálogo y sale. */
+  exitAfterPayment(): void {
+    const checkout = this.checkout;
+    this.checkout = null;
+    if (checkout) {
+      this.exit(checkout.space, checkout.status.plate);
+    }
+  }
+
+  private async confirmAndExit(space: SpaceResponse, plate: string): Promise<void> {
     const accepted = await this.confirmDialog.confirm({
       title: 'Registrar salida',
       message: `¿Registrar la salida de ${formatPlate(plate)} de la plaza ${space.code}?`,
       confirmText: 'Registrar salida',
       icon: 'logout'
     });
-    if (!accepted) {
-      return;
+    if (accepted) {
+      this.exit(space, plate);
     }
+  }
 
+  private exit(space: SpaceResponse, plate: string): void {
     this.error = '';
     this.updatingSpaceId = space.id;
     // La plaza liberada llega por el stream

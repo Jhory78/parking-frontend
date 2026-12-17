@@ -28,8 +28,13 @@
         <dt>Vehículo</dt><dd>{{ vehicleTypeLabels[r.vehicleType] }}</dd>
         <dt>Plaza</dt><dd>{{ r.space }}</dd>
         <dt>Ingreso</dt><dd>{{ r.entryTime | date: 'dd/MM/yyyy HH:mm' }}</dd>
-        <dt>Salida</dt><dd>{{ r.exitTime | date: 'dd/MM/yyyy HH:mm' }}</dd>
-        <dt>Tiempo</dt><dd>{{ formatMinutes(r.durationMinutes) }}</dd>
+        <ng-container *ngIf="r.exitTime">
+          <dt>Salida</dt><dd>{{ r.exitTime | date: 'dd/MM/yyyy HH:mm' }}</dd>
+          <dt>Tiempo</dt><dd>{{ formatMinutes(r.durationMinutes) }}</dd>
+        </ng-container>
+        <dt>Concepto</dt><dd>{{ kindLabels[r.kind] }}</dd>
+        <dt>Periodo</dt>
+        <dd>{{ r.chargedFrom | date: 'dd/MM/yyyy HH:mm' }} a {{ r.chargedUntil | date: 'HH:mm' }}</dd>
         <dt>Tarifa</dt><dd>{{ rateTypeLabels[r.charge.rateType] }}</dd>
         <dt>Detalle</dt>
         <dd>
@@ -45,6 +50,9 @@
         <span>Total</span>
         <strong>{{ formatCop(r.charge.amount) }}</strong>
       </div>
+      <p class="receipt-foot" *ngIf="!r.exitTime && !r.voided">
+        Tiene 15 minutos desde el pago para salir; después se cobra el tiempo adicional.
+      </p>
       <p class="receipt-foot">Conserve este comprobante para cualquier reclamación.</p>
     </article>
 

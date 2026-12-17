@@ -45,14 +45,22 @@
         <dd>{{ status.entry.entryTime | date: 'dd/MM/yyyy HH:mm' }}</dd>
       </div>
 
-      <ng-container *ngIf="status.state === 'INSIDE'; else closed">
+      <ng-container *ngIf="status.state === 'INSIDE' || status.state === 'READY_TO_LEAVE'; else closed">
         <div>
           <dt>Tiempo dentro</dt>
           <dd>{{ formatMinutes(status.minutesInside) }}</dd>
         </div>
-        <div *ngIf="status.estimatedCharge as estimate">
-          <dt>Si sale ahora</dt>
-          <dd>{{ formatCop(estimate.amount) }}</dd>
+        <div *ngIf="status.amountDue as due">
+          <dt>{{ due.kind === 'EXTRA' ? 'Tiempo adicional por pagar' : 'Debe pagar para salir' }}</dt>
+          <dd>{{ formatCop(due.charge.amount) }}</dd>
+        </div>
+        <div *ngIf="status.amountPaid">
+          <dt>Ya pagó</dt>
+          <dd>{{ formatCop(status.amountPaid) }}</dd>
+        </div>
+        <div *ngIf="status.exitDeadline as deadline">
+          <dt>Puede salir hasta</dt>
+          <dd>{{ deadline | date: 'HH:mm' }}</dd>
         </div>
       </ng-container>
 
@@ -67,7 +75,7 @@
         </div>
         <div *ngIf="status.entry.payment as payment">
           <dt>Pagado</dt>
-          <dd>{{ paymentMethodLabels[payment.method] }}</dd>
+          <dd>{{ formatCop(status.amountPaid) }} · {{ paymentMethodLabels[payment.method] }}</dd>
         </div>
       </ng-template>
     </dl>

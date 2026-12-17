@@ -14,6 +14,7 @@ import { formatMinutes } from '../../utils/time.utils';
 
 const STATE_ICONS = {
   INSIDE: 'local_parking',
+  READY_TO_LEAVE: 'check_circle',
   AWAITING_PAYMENT: 'pending_actions',
   LEFT: 'logout'
 } as const;

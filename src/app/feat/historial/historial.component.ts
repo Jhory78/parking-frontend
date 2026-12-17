@@ -144,8 +144,13 @@ export class HistorialComponent implements OnInit {
 
   /** Marca la fila como pagada sin volver a pedir la página. */
   onPaid(entryId: number, payment: PaymentResponse): void {
-    const { id, method, paidAt, registeredBy } = payment;
-    this.updateEntry(entryId, { paymentStatus: 'PAID', payment: { id, method, paidAt, registeredBy } });
+    const { id, kind, amount, method, paidAt, registeredBy } = payment;
+    const paidBefore = this.history?.content.find(entry => entry.id === entryId)?.amountPaid ?? 0;
+    this.updateEntry(entryId, {
+      paymentStatus: 'PAID',
+      payment: { id, kind, amount, method, paidAt, registeredBy },
+      amountPaid: paidBefore + amount
+    });
   }
 
   closeCharge(paid: boolean): void {
@@ -159,9 +164,15 @@ export class HistorialComponent implements OnInit {
   // ── Anulación de un pago (RF-32, solo ADMIN) ──────────────────
 
   /** El ingreso vuelve a quedar pendiente y se puede cobrar otra vez. */
-  onVoided(entryId: number): void {
+  /**
+   * RF-56: según el pago anulado el ingreso queda sin cobro (seguía dentro), pendiente (ya salió) o pagado con el
+   * pago anterior (se anuló el tiempo adicional): se vuelve a pedir la página.
+   */
+  onVoided(): void {
     this.voidingEntry = null;
-    this.updateEntry(entryId, { paymentStatus: 'PENDING', payment: null });
+    if (this.history) {
+      this.load(this.history.page);
+    }
   }
 
   private updateEntry(entryId: number, changes: Partial<EntryResponse>): void {

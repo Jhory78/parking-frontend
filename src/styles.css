@@ -83,6 +83,8 @@ h1, h2, h3 { color: var(--pk-ink); letter-spacing: -0.02em; }
 }
 .btn:active:not(:disabled) { transform: scale(.97); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
+/* Un <label> con aspecto de botón (p. ej. para elegir un archivo) no admite disabled */
+label.btn.disabled { opacity: .5; pointer-events: none; }
 
 .btn-primary {
   color: var(--pk-on-primary);

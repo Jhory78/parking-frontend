@@ -168,13 +168,37 @@
             Tiempo dentro <strong>{{ formatMinutes(lastExit.durationMinutes) }}</strong>
             · {{ lastExit.entryTime | date: 'HH:mm' }} a {{ lastExit.exitTime | date: 'HH:mm' }}
           </div>
-          <div class="assigned" *ngIf="!lastExitPaid">La plaza se libera al registrar el pago.</div>
+          <div class="assigned">
+            Pagó <strong>{{ formatCop(lastExit.amountPaid) }}</strong> · barrera abierta y plaza libre
+          </div>
         </div>
       </div>
 
-      <!-- Resumen del cobro (RF-28, RF-29) y pago (RF-30) -->
-      <app-exit-charge *ngIf="lastExit as exit" [entry]="exit"
-                       (paid)="lastExitPaid = true" (dismissed)="dismissExit()"></app-exit-charge>
+      <p class="notice warn" *ngIf="exitNotice" role="status">
+        <span class="material-symbols-outlined">point_of_sale</span>
+        {{ exitNotice }}
+      </p>
+
+      <!-- RF-56: primero el pago (RF-28..30) y luego la salida -->
+      <div *ngIf="checkout as pending">
+        <p class="help small">
+          <strong class="plate-tag">{{ formatPlate(pending.plate) }}</strong>
+          plaza {{ pending.entry.space.code }} · dentro desde las {{ pending.entry.entryTime | date: 'HH:mm' }}
+          <ng-container *ngIf="pending.amountPaid"> · ya pagó {{ formatCop(pending.amountPaid) }}</ng-container>
+        </p>
+        <app-exit-charge [entry]="pending.entry" [due]="pending.amountDue" [dismissible]="false"
+                         (paid)="checkoutPaid = true"></app-exit-charge>
+        <div class="form-actions">
+          <button type="button" class="btn btn-outlined" (click)="cancelCheckout()">
+            {{ checkoutPaid ? 'Saldrá después' : 'Cancelar' }}
+          </button>
+          <button type="button" class="btn btn-primary" *ngIf="checkoutPaid"
+                  [disabled]="exitingPlate !== null" (click)="exitAfterPayment()">
+            <span class="material-symbols-outlined">logout</span>
+            {{ exitingPlate ? 'Registrando...' : 'Registrar salida' }}
+          </button>
+        </div>
+      </div>
 
       <p class="alert alert-error" *ngIf="exitError" role="alert">{{ exitError }}</p>
 
@@ -190,11 +214,22 @@
             La placa debe tener entre 4 y 8 letras o números
           </span>
         </div>
-        <button type="submit" class="btn btn-secondary full" [disabled]="exitingPlate !== null">
-          {{ exitingPlate ? 'Registrando...' : 'Registrar salida' }}
-        </button>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-secondary" [disabled]="exitingPlate !== null">
+            {{ exitingPlate && exitingPlate !== 'camera' ? 'Consultando...' : 'Cobrar y dar salida' }}
+          </button>
+          <label class="btn btn-outlined" [class.disabled]="exitingPlate !== null">
+            <span class="material-symbols-outlined">photo_camera</span>
+            {{ exitingPlate === 'camera' ? 'Leyendo placa...' : 'Cámara de salida' }}
+            <input type="file" accept="image/jpeg,image/png" capture="environment" hidden
+                   [disabled]="exitingPlate !== null" (change)="onExitPhotoSelected($event)" />
+          </label>
+        </div>
       </form>
-      <p class="help small">También puedes registrar la salida desde la lista de vehículos dentro.</p>
+      <p class="help small">
+        El vehículo paga antes de salir y tiene 15 minutos para hacerlo; después se cobra el tiempo adicional.
+        También puedes dar salida desde la lista de vehículos dentro.
+      </p>
     </section>
   </div>
 
@@ -236,7 +271,7 @@
               <button type="button" class="btn btn-outlined btn-sm"
                       [disabled]="exitingPlate === entry.plate" (click)="exitFromList(entry)">
                 <span class="material-symbols-outlined">logout</span>
-                {{ exitingPlate === entry.plate ? 'Registrando...' : 'Salida' }}
+                {{ exitingPlate === entry.plate ? 'Consultando...' : 'Salida' }}
               </button>
             </td>
           </tr>

@@ -1,15 +1,19 @@
 <div class="charge" *ngIf="charge as charge" [class.paid]="payment">
   <div class="charge-head">
-    <span class="charge-label">{{ payment ? 'Total pagado' : 'Total a pagar' }}</span>
+    <span class="charge-label">
+      {{ payment ? 'Total pagado' : 'Total a pagar' }}
+      <ng-container *ngIf="kind === 'EXTRA'">· {{ kindLabels.EXTRA | lowercase }}</ng-container>
+    </span>
     <span class="rate-badge" [ngClass]="charge.rateType">
       Tarifa {{ rateTypeLabels[charge.rateType] | lowercase }}
     </span>
   </div>
-  <strong class="charge-amount">{{ formatCop(charge.amount) }}</strong>
+  <strong class="charge-amount">{{ formatCop(payment?.amount ?? charge.amount) }}</strong>
   <p class="charge-detail">
     {{ charge.billedHours }} {{ charge.billedHours === 1 ? 'hora' : 'horas' }}
     × {{ formatCop(charge.hourlyRate) }}
     <ng-container *ngIf="charge.minimumApplied"> · se cobra la tarifa mínima</ng-container>
+    <ng-container *ngIf="due"> · de {{ due.chargedFrom | date: 'HH:mm' }} a {{ due.chargedUntil | date: 'HH:mm' }}</ng-container>
   </p>
 
   <ng-container *ngIf="!payment">
@@ -37,6 +41,10 @@
     <button type="button" class="link" (click)="showReceipt = true">Comprobante</button>
     <button type="button" class="link" *ngIf="dismissible" (click)="dismissed.emit()">Cerrar</button>
   </div>
+  <p class="deadline" *ngIf="payment && exitDeadline" role="status">
+    <span class="material-symbols-outlined">timer</span>
+    Puede salir hasta las <strong>{{ exitDeadline | date: 'HH:mm' }}</strong>; después se cobra el tiempo adicional.
+  </p>
 </div>
 
 <app-receipt *ngIf="showReceipt && payment" [paymentId]="payment.id" (closed)="showReceipt = false"></app-receipt>

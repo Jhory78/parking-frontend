@@ -133,4 +133,8 @@
   <!-- Cobro de una plaza "por pagar" (RF-30, RF-34): al pagar, la plaza liberada llega por el stream -->
   <app-charge-dialog *ngIf="chargingEntry as entry" [entry]="entry"
                      (closed)="chargingEntry = null"></app-charge-dialog>
+
+  <!-- RF-56: primero el pago y luego la salida -->
+  <app-charge-dialog *ngIf="checkout as pending" [entry]="pending.status.entry" [due]="pending.status.amountDue"
+                     (closed)="checkout = null" (exit)="exitAfterPayment()"></app-charge-dialog>
 </div>

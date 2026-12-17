@@ -33,8 +33,9 @@ import { formatPlate } from '../../utils/plate.utils';
         </header>
         <p class="pk-dialog-meta" *ngIf="entry.payment as payment">
           <span class="plate-tag">{{ formatPlate(entry.plate) }}</span>
-          {{ entry.charge ? formatCop(entry.charge.amount) : '' }} en {{ methodLabels[payment.method] | lowercase }}
-          el {{ payment.paidAt | date: 'dd/MM HH:mm' }}. El ingreso quedará pendiente para cobrarlo de nuevo.
+          {{ formatCop(payment.amount) }}<ng-container *ngIf="payment.kind === 'EXTRA'"> de tiempo adicional</ng-container>
+          en {{ methodLabels[payment.method] | lowercase }} el {{ payment.paidAt | date: 'dd/MM HH:mm' }}.
+          Solo se anula el último pago del ingreso y lo anulado vuelve a quedar por pagar.
         </p>
 
         <label class="form-label" for="void-reason">Justificación</label>

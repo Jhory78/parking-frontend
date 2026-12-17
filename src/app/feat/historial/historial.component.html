@@ -93,10 +93,14 @@
                 <span class="rate">
                   {{ rateTypeLabels[charge.rateType] }}<ng-container *ngIf="charge.minimumApplied"> · mínima</ng-container>
                 </span>
+                <span class="rate" *ngIf="entry.amountPaid > charge.amount"
+                      title="Incluye el tiempo que se quedó después de los 15 minutos para salir">
+                  {{ formatCop(entry.amountPaid) }} con tiempo adicional
+                </span>
               </ng-container>
               <ng-template #noCharge>
                 <span class="muted" [title]="entry.status === 'CANCELLED' ? 'Ingreso cancelado: sin cobro'
-                  : entry.exitTime ? 'Salida anterior a las tarifas' : 'Aún está dentro'">—</span>
+                  : entry.exitTime ? 'Salida anterior a las tarifas' : 'Aún está dentro y no ha pagado'">—</span>
               </ng-template>
             </td>
             <td [ngSwitch]="entry.paymentStatus">
@@ -164,5 +168,5 @@
 
   <!-- Anulación de un pago (RF-32) -->
   <app-void-payment-dialog *ngIf="voidingEntry as entry" [entry]="entry"
-                           (voided)="onVoided(entry.id)" (closed)="voidingEntry = null"></app-void-payment-dialog>
+                           (voided)="onVoided()" (closed)="voidingEntry = null"></app-void-payment-dialog>
 </div>
